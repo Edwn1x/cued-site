@@ -7,12 +7,12 @@
 // Walked in jsdom with fetch stubbed — never against the real backend.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { loadPage } from './page.mjs';
 
 const PAGE = 'index.html';   // the root since 2026-11-15 (built at /demo-site, promoted)
 const CTA_IDS = ['floatCta', 'heroCta', 'heroCtaTop', 'closeCta'];
-const html = readFileSync(new URL('../' + PAGE, import.meta.url), 'utf8');
+const html = loadPage(PAGE);   // with css/signup.css and js/signup.js inlined where the page links them
 
 async function until(cond, { timeout = 4000, step = 10 } = {}) {
   const t0 = Date.now();
