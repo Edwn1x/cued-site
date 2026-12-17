@@ -83,6 +83,14 @@ button{font:inherit}
 .ex .name .acts{display:flex;gap:12px;align-items:baseline}
 .ex .name .rmx,.ex .name .swx{background:none;border:0;color:var(--ink-3);font-size:12px;padding:0 2px;cursor:pointer;touch-action:manipulation}
 .ex .name .rmx.arm{color:var(--error);font-weight:600}
+/* hold to confirm (2026-12-16): with a finger, 'remove' is a hold — a red fill sweeps under the word for HOLD_MS
+   and the lift goes when it completes; lifting early only says 'hold to remove'. No long-press menu or selection. */
+.ex .name .rmx{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;overflow:hidden}
+.ex .name .rmx::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--error) 18%,transparent);transform:scaleX(0);transform-origin:left}
+.ex .name .rmx.holding{color:var(--error);font-weight:600;isolation:isolate}
+.ex .name .rmx.holding::before{transform:scaleX(1);transition:transform var(--hold,650ms) linear}
+.ex .name .rmx.hint{color:var(--error)}
+@media(prefers-reduced-motion:reduce){.ex .name .rmx.holding::before{transition:none;transform:scaleX(1)}}
 .ex .swap{margin:6px 0 4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--fill);display:flex;flex-direction:column;gap:10px}
 .ex .swap input[type=text]{min-height:44px;font:inherit;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .ex .swap .nums3{display:flex;gap:8px}
@@ -205,7 +213,27 @@ button{font:inherit}
   }
   // No browser dialogs: the Spectrum extension's web view swallows confirm() — the
   // live 'remove' tap died silently. Two taps instead: 'remove' → 'sure?' → gone.
-  let armed = null;   // exercise slug whose remove is armed
+  let armed = null;   // exercise slug whose remove is armed (mouse / keyboard: the two-tap)
+  // With a finger it's a hold instead (2026-12-16): touchstart starts HOLD_MS, a completed hold removes the lift,
+  // touchend before that (or a touchcancel from a scroll) does nothing but say 'hold to remove'. touchend is
+  // preventDefault'ed so the browser never turns the touch into a click (which would arm the two-tap).
+  const HOLD_MS = 650;
+  let hinted = null;   // exercise slug showing 'hold to remove'
+  function holdToRemove(btn, ex){
+    let timer = null, fired = false;
+    btn.style.setProperty('--hold', HOLD_MS + 'ms');
+    const stop = () => { clearTimeout(timer); timer = null; btn.classList.remove('holding'); };
+    btn.addEventListener('touchstart', () => {
+      fired = false; void btn.offsetWidth; btn.classList.add('holding');
+      timer = setTimeout(() => { timer = null; fired = true; hinted = null; removeExercise(ex); }, HOLD_MS);
+    }, { passive: true });
+    btn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      const early = timer !== null; stop();
+      if (early && !fired){ hinted = ex.slug; armed = null; render(); setTimeout(() => { if (hinted === ex.slug){ hinted = null; render(); } }, 2200); }
+    });
+    btn.addEventListener('touchcancel', stop, { passive: true });
+  }
   async function removeExercise(ex){
     const keep = state.exercises; state.exercises = state.exercises.filter((x) => x !== ex); armed = null; recount(); render();
     const data = await api('DELETE', '/card/api/exercise/' + encodeURIComponent(ex.slug));
@@ -362,12 +390,14 @@ button{font:inherit}
       if (!closed && !ex.ghost){
         // swap + remove are always available for every live exercise — even once a set
         // is done. Swap keeps the done sets (server-side); remove deletes the whole lift,
-        // guarded by the two-tap 'remove → sure?' confirm below.
+        // guarded by a hold with a finger and the two-tap 'remove → sure?' with a mouse/keyboard.
         const acts = document.createElement('span'); acts.className = 'acts';
         const swx = document.createElement('button'); swx.type = 'button'; swx.className = 'swx'; swx.textContent = swapping === ex.slug ? 'cancel' : 'swap';
         swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; armed = null; render(); });
         acts.appendChild(swx);
-        const rmx = document.createElement('button'); rmx.type = 'button'; rmx.className = 'rmx' + (armed === ex.slug ? ' arm' : ''); rmx.textContent = armed === ex.slug ? 'sure?' : 'remove';
+        const rmx = document.createElement('button'); rmx.type = 'button'; rmx.className = 'rmx' + (armed === ex.slug ? ' arm' : '') + (hinted === ex.slug ? ' hint' : '');
+        rmx.textContent = armed === ex.slug ? 'sure?' : hinted === ex.slug ? 'hold to remove' : 'remove';
+        holdToRemove(rmx, ex);
         rmx.addEventListener('click', () => { if (armed === ex.slug) removeExercise(ex); else { armed = ex.slug; swapping = null; render(); setTimeout(() => { if (armed === ex.slug){ armed = null; render(); } }, 3000); } });
         acts.appendChild(rmx);
         name.appendChild(acts);

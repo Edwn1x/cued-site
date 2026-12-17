@@ -306,6 +306,9 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 .tr-mq + .tr-mq{margin-top:clamp(10px,1.2vw,18px)}
 #trust .tr-track{display:flex;flex-direction:row;align-items:flex-end;gap:clamp(16px,1.6vw,26px);width:max-content;padding-bottom:2px;animation:trmq 40s linear infinite;will-change:transform}
 #trust .tr-mq.rev .tr-track{animation-direction:reverse}
+/* velocity tilt (2026-12-16): the rows lean with the scroll's speed and settle back when it stops — the script
+   writes --tilt per row (opposite signs, the rows run opposite ways); off under reduced motion */
+#trust .tr-mq{transform:skewX(var(--tilt,0deg));will-change:transform}
 #trust .tr-track .msg{flex:none;align-self:auto;max-width:none;margin:0 .45em;font-size:clamp(17px,1.5vw,22px);white-space:nowrap}
 @keyframes trmq{to{transform:translateX(-50%)}}
 @media(max-width:767.98px){
@@ -970,8 +973,28 @@ html:not(.js) .props{display:none}
 /* ===== FAQ ===== */
 .faq-wrap{max-width:760px;margin:0 auto}
 #faq h2{font-size:48px;margin-bottom:28px}
+/* search expand (2026-12-16): a round search button beside the FAQ header widens into a field; typing filters the
+   questions (question + answer text) and opens the matches; esc / empty / blur folds it back to the button */
+.faq-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.faq-head h2{margin-bottom:0!important;flex:none;white-space:nowrap}
+/* desktop: at the header's right end; it grows LEFTWARD into the space beside the headline and shrinks (flex)
+   rather than ever squeezing it; phones: its own row under the headline (below) */
+.faq-find{flex:0 1 auto;min-width:48px;position:relative;height:48px;width:48px;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px var(--line);overflow:hidden;
+  transition:width .45s cubic-bezier(.3,1.25,.5,1),box-shadow .2s}
+.faq-find.open{width:min(300px,52vw);box-shadow:0 0 0 1.5px var(--blue)}
+.faq-find button{position:absolute;left:0;top:0;width:48px;height:48px;border:0;background:none;cursor:pointer;color:var(--ink);display:grid;place-items:center}
+.faq-find svg{width:20px;height:20px}
+.faq-find input{position:absolute;left:46px;top:0;height:48px;width:calc(100% - 58px);border:0;background:none;outline:none;font:inherit;font-size:16px;color:var(--ink);opacity:0;transition:opacity .2s .1s}
+.faq-find.open input{opacity:1}
+.faq-find input::placeholder{color:var(--ink-3)}
+.faq-find input::-webkit-search-cancel-button{display:none}
+@media(max-width:767.98px){.faq-head{flex-direction:column;align-items:flex-start;gap:16px}.faq-head h2{white-space:normal}.faq-find.open{width:100%}}
+.faq-list details.miss{display:none}
+.faq-none{display:none;padding:18px 0;color:var(--gray-text);font-size:18px}
+.faq-none.on{display:block}
+@media(prefers-reduced-motion:reduce){.faq-find,.faq-find input{transition:none}}
 .faq-list details{border-top:1px solid var(--line)}
-.faq-list details:last-child{border-bottom:1px solid var(--line)}
+.faq-list details:last-of-type{border-bottom:1px solid var(--line)}
 .faq-list summary{
   list-style:none;cursor:pointer;padding:22px 0;
   display:flex;justify-content:space-between;align-items:center;gap:20px;
@@ -1120,6 +1143,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   .app span{font-size:15px}
   .apps-note{font-size:21px}
   #faq h2{font-size:62px}
+  .faq-wrap{max-width:980px}   /* room beside the 62px headline for the search field to open */
   .faq-list summary{font-size:26px}
   .faq-body{font-size:21px;max-width:760px}
 }
@@ -1501,7 +1525,9 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
 <!-- ===== FAQ ===== -->
 <section id="faq" class="cream blend" style="--from:var(--cream-2)" data-label="faq">
   <div class="wrap faq-wrap">
-    <h2 data-io>the stuff people ask.</h2>
+    <div class="faq-head"><h2 data-io>the stuff people ask.</h2>
+      <div class="faq-find" id="faqFind"><button type="button" aria-label="search the questions" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><input type="search" placeholder="search" aria-label="search the questions" tabindex="-1"></div>
+    </div>
     <div class="faq-list" data-io>
       <details><summary>is this an app?</summary><div class="faq-body">no. it's a number. you text it like you text anyone. there's an optional imessage extension that adds the workout card, nothing to install otherwise.</div></details>
       <details><summary>how much does it cost?</summary><div class="faq-body">free during the open beta. founding-member pricing comes later, and you'll hear about it from me first.</div></details>
@@ -1516,6 +1542,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
           <p class="sig">— the founder <a href="https://instagram.com/cued.fit" target="_blank" rel="noopener">@cued.fit</a></p>
         </div>
       </div></details>
+      <p class="faq-none" id="faqNone">nothing on that yet. text me and ask.</p>
     </div>
   </div>
 </section>
@@ -1749,6 +1776,46 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
     run.forEach(n => t.appendChild(n.cloneNode(true)));   // duplicated: translateX(-50%) lands on the copy
     requestAnimationFrame(() => { t.style.animationDuration = Math.max(20, t.scrollWidth / 2 / 45).toFixed(1) + 's'; });   // ~45px/s at any width
   });
+})();
+
+// === FAQ search: the round button widens into a field that filters the questions ===
+(function(){
+  const box = document.getElementById('faqFind'); if (!box) return;
+  const btn = box.querySelector('button'), inp = box.querySelector('input'), none = document.getElementById('faqNone');
+  const items = [...document.querySelectorAll('#faq .faq-list details')];
+  const norm = t => t.toLowerCase().replace(/\s+/g, ' ');
+  const filter = () => {
+    const q = norm(inp.value.trim()); let hits = 0;
+    items.forEach(d => { const hit = !q || norm(d.textContent).includes(q); d.classList.toggle('miss', !hit); if (q) d.open = hit; if (hit) hits++; });
+    if (!q) items.forEach(d => d.open = false);
+    none.classList.toggle('on', !!q && !hits);
+  };
+  const openBox = () => { box.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); inp.tabIndex = 0; setTimeout(() => inp.focus(), 60); };
+  const shut = () => { inp.value = ''; filter(); box.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); inp.tabIndex = -1; };
+  btn.addEventListener('click', () => box.classList.contains('open') ? (inp.value ? inp.focus() : shut()) : openBox());
+  inp.addEventListener('input', filter);
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape'){ shut(); btn.focus(); } });
+  inp.addEventListener('blur', () => setTimeout(() => { if (!inp.value && document.activeElement !== inp) shut(); }, 120));
+})();
+
+// === Velocity tilt on the trust rows: they lean with the scroll's speed and ease back ===
+(function(){
+  const rows = [...document.querySelectorAll('#trust .tr-mq')];
+  if (!rows.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let lastY = scrollY, lastT = performance.now(), tilt = 0, raf = 0, near = false;
+  const MAX = 9;
+  const tick = (t) => {
+    raf = 0;
+    const dt = Math.max(16, t - lastT), v = (scrollY - lastY) / dt;   // px per ms
+    lastY = scrollY; lastT = t;
+    tilt += (Math.max(-MAX, Math.min(MAX, v * 6)) - tilt) * 0.18;   // follow the speed, eased
+    if (Math.abs(tilt) < 0.02) tilt = 0;
+    rows.forEach((r, i) => r.style.setProperty('--tilt', (i % 2 ? -tilt : tilt).toFixed(2) + 'deg'));
+    if (near && (tilt !== 0 || Math.abs(v) > 0.01)) raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (near && !raf){ lastT = performance.now(); raf = requestAnimationFrame(tick); } };
+  new IntersectionObserver(es => { near = es[0].isIntersecting; kick(); }, {rootMargin: '200px 0px'}).observe(document.getElementById('trust'));
+  addEventListener('scroll', kick, {passive: true});
 })();
 
 // === The film: plays while it's on screen, silently ===
