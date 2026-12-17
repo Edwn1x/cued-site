@@ -14,18 +14,20 @@
   The workout logger card. Opened from the iMessage bubble (Spectrum extension
   sheet) or any browser. No login: ?t=<signed token> names (user, session);
   the page talks to the backend's /card/api/* with it. Design tokens shared
-  with profile.html (Inter body, Hedvig header, iMessage blue, dark mode).
+  with profile.html: since 2026-12-16 light mode is the home page's cream system
+  (Outfit body, Hedvig header, the brand blue #006EFD, warm neutrals); dark mode
+  follows the system and keeps its Messages-dark palette.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light dark;
-  --blue:#007AFF; --blue-deep:#0062CC; --blue-soft:#E5F1FF;
-  --bg:#FFFFFF; --ink:#0A1628; --ink-2:#4A5A6E; --ink-3:#8A95A5; --line:#E5EAF2; --fill:#F2F3F5; --card:#FFFFFF; --error:#C03030; --del:#C03030;
+  --blue:#006EFD; --blue-deep:#0052BD; --blue-soft:#E9F1FF;
+  --bg:#FBF6F1; --ink:#0B0B0C; --ink-2:#5A5A60; --ink-3:#6B6B73; --line:#E8DCCF; --fill:#EFE3D7; --card:#FFFFFF; --error:#C03030; --del:#C03030;
   --f-header:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
-  --f-msg:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --f-msg:'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
 }
 @media (prefers-color-scheme:dark){
@@ -377,7 +379,7 @@ button{font:inherit}
     hdr.appendChild(h1); hdr.appendChild(prog); app.appendChild(hdr);
     if (!closed){
       const lead = document.createElement('p'); lead.className = 'lead';
-      lead.textContent = 'tap a set when you did it as planned. tap the numbers if it went different — or just text me.';
+      lead.textContent = 'tap a set when you did it as planned. tap the numbers if it went different, or just text me.';
       app.appendChild(lead);
     }
     for (const ex of state.exercises){
