@@ -738,6 +738,8 @@
 
   // ── wiring ──
   form.querySelectorAll('.fo-field').forEach(f => { const q = f.querySelector('.fo-q'); f.querySelectorAll('.fo-in:not([aria-label]):not([id="foSchool"]):not([id="foJob"])').forEach(inp => q && inp.setAttribute('aria-labelledby', q.id)); });
+  // …and every answer group is named by its question too ("gender, radio group", not "radio group")
+  form.querySelectorAll('.fo-field').forEach(f => { const q = f.querySelector('.fo-q'); f.querySelectorAll('[role="radiogroup"]:not([aria-label]):not([aria-labelledby]), [role="group"]:not([aria-label]):not([aria-labelledby])').forEach(g => q && g.setAttribute('aria-labelledby', q.id)); });
   form.querySelectorAll('.fo-chips').forEach(group => {
     const multi = group.dataset.multi === '1';
     const name = group.closest('.fo-field').dataset.f;
@@ -1040,6 +1042,19 @@
   }
   let lastFocus = null;
   let opened = false;
+  // A modal card: while it is open everything else on the page is `inert`, so Tab can't walk out onto
+  // the dimmed page behind it and a screen reader reads only the card. Only what WE made inert is given
+  // back on close (an element the page had already made inert stays that way).
+  let inerted = [];
+  function setPageInert(on){
+    if (!on){ inerted.forEach(el => el.removeAttribute('inert')); inerted = []; return; }
+    for (let node = overlay; node && node !== document.body && node.parentElement; node = node.parentElement){
+      for (const sib of node.parentElement.children){
+        if (sib === node || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE' || sib.hasAttribute('inert')) continue;
+        sib.setAttribute('inert', ''); inerted.push(sib);
+      }
+    }
+  }
   // Origin-aware open: the card grows out of the button that was clicked (desktop/tablet; phones keep the bottom
   // sheet's slide-up). The last click is remembered for a moment; the sheet's transform-origin is set to that point.
   let lastClick = null;
@@ -1062,6 +1077,7 @@
     overlay.dataset.source = source || 'unknown';
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
+    if (!inerted.length) setPageInert(true);
     document.body.style.overflow = 'hidden';
     if (vv){ vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); fitViewport(); }
     if (!opened){ opened = true; track('signup-open', { source: ctaSource() }); }   // re-opening keeps what they've filled in
@@ -1075,6 +1091,7 @@
   function close(){
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
+    setPageInert(false);   // before focus goes back to the button that opened the card
     document.body.style.overflow = '';
     if (vv){ vv.removeEventListener('resize', fitViewport); vv.removeEventListener('scroll', fitViewport); }
     overlay.style.height = ''; overlay.style.top = ''; overlay.style.width = ''; overlay.style.left = '';

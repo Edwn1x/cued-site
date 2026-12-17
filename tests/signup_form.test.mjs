@@ -636,3 +636,34 @@ test('?utm_source works too and a late tracker still gets the scan; a plain URL 
     assert.deepEqual(events, [{ name: 'qr-scan', data: { src: label, ref: label } }], label);
   }
 });
+
+// Accessibility (2026-12-16 audit). Every answer group names its question, so a screen reader says
+// "gender, radio group", not just "radio group"; and while the card is open the page behind it is
+// inert, so Tab can't walk out of a modal dialog onto the dimmed page.
+test('a11y: every answer group in the card has an accessible name taken from its question', () => {
+  const { d } = boot(() => ({}));
+  const groups = [...d.querySelectorAll('#waitlistOverlay [role="radiogroup"], #waitlistOverlay [role="group"]')];
+  assert.ok(groups.length >= 10, 'found the groups');
+  for (const g of groups) {
+    const ids = (g.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const name = g.getAttribute('aria-label') || ids.map(id => (d.getElementById(id) || {}).textContent || '').join(' ');
+    const q = g.closest('.fo-field');
+    assert.ok(name.trim(), `unnamed group in ${q ? q.dataset.f : '?'}`);
+  }
+});
+
+test('a11y: while the card is open the page behind it is inert; closing gives it back, and an already-inert element stays inert', async () => {
+  const { w, d } = boot(() => ({}));
+  await until(() => typeof w.openWaitlist === 'function');
+  const overlay = d.getElementById('waitlistOverlay');
+  const behind = [...d.body.children].filter(el => el !== overlay && el.tagName !== 'SCRIPT');
+  assert.ok(behind.some(el => el.tagName === 'MAIN'), 'the page content is a sibling of the card');
+  const pre = d.createElement('div'); pre.setAttribute('inert', ''); d.body.insertBefore(pre, overlay);
+  w.openWaitlist('hero');
+  for (const el of behind) assert.ok(el.hasAttribute('inert'), `${el.tagName}#${el.id} not inert while open`);
+  assert.ok(!overlay.hasAttribute('inert'), 'the card itself stays live');
+  assert.ok(!overlay.closest('[inert]'), 'no inert ancestor over the card');
+  d.getElementById('waitlistClose').click();
+  for (const el of behind) assert.ok(!el.hasAttribute('inert'), `${el.tagName}#${el.id} still inert after close`);
+  assert.ok(pre.hasAttribute('inert'), 'an element that was inert before stays inert');
+});
