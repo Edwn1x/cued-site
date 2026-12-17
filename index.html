@@ -275,9 +275,13 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 .hero-cta{margin-top:28px}
 /* trust line (2026-12-16, founder: schools as a trust anchor + "we're still in beta"; NOT "free", NO school logos —
    a row of crests reads as an endorsement the schools never gave). Text only, every school a real active user. */
-.hero-trust{margin:18px 0 0;font-size:15px;line-height:1.6;color:var(--gray-text);max-width:42em}
-.hero-trust .beta{display:inline-block;vertical-align:1px;margin-right:8px;padding:1px 8px;border:1px solid var(--blue);border-radius:999px;font-size:12px;line-height:18px;color:var(--blue);letter-spacing:.02em}
-.hero-trust b{font-weight:500;color:var(--ink);white-space:nowrap}
+.hero-cta{display:none}   /* the hero's own button moved to the big one at the bottom centre (#floatCta, 2026-12-16); kept in the DOM for the CTA wiring */
+.hero-trust{margin:30px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;font-size:15px;line-height:1.5;color:var(--gray-text)}
+.ht-lead{display:flex;align-items:center;margin:0 6px 0 0}
+.hero-trust .beta{display:inline-block;margin-right:10px;padding:0 8px;border:1px solid var(--blue);border-radius:999px;font-size:12px;line-height:20px;color:var(--blue);letter-spacing:.02em}
+.ht-schools{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.ht-schools li{font-weight:500;color:var(--ink);white-space:nowrap}
+.ht-schools li+li::before{content:"·";margin:0 8px;color:var(--gray-text);font-weight:400}
 .js .hero-in{opacity:0;transition:opacity .4s ease}
 .js .hero-in.in{opacity:1}
 /* the Messages notification over the clip (2026-11-15): an iOS banner — rounded icon,
@@ -312,7 +316,12 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
   #hero{min-height:0;padding:92px 0 56px}
   .hero-h{font-size:clamp(30px,8.4vw,34px);line-height:1.1}
   .hero-sub{font-size:17px;margin-top:20px}
-  .hero-trust{font-size:14px;margin-top:14px}
+  /* phones: the lead on its own line, the schools as white chips (the apps row's chip look) */
+  .hero-trust{display:block;margin-top:22px;font-size:14px}
+  .ht-lead{margin:0 0 10px}
+  .ht-schools{gap:6px}
+  .ht-schools li{padding:5px 11px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--line);font-size:13.5px}
+  .ht-schools li+li::before{content:none}
   .campanile{display:none}
   .hero-cap{font-size:14px;margin-top:16px}
 }
@@ -986,14 +995,22 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
    composer overhangs that spot — which read as a mistake. In the nav it collides with nothing, at any width.
    Still the same element (#floatCta, source "floating"), fixed over the nav rather than inside it, and still
    shown only mid-page: hidden while the hero, the close or the FAQ is in view (see pillState). */
+/* 2026-12-16 (founder: "what if we made the text cued button really big and moved it to the bottom center of
+   the page"): one BIG button, fixed bottom-centre on ≥768px, from the first frame — it replaces the hero's own
+   button and the nav corner pill. Hidden over the close (which has its own) and the FAQ / footer. */
 .float-cta{
-  position:fixed;top:14px;right:var(--pad);z-index:51;   /* 14px = (the nav's 72px - 44px) / 2; above the nav (50), under the sign-up card */
-  height:44px;padding:0 22px;border:none;border-radius:999px;
-  background:var(--blue);color:#fff;font-family:var(--f-ui);font-size:15px;
-  transition:opacity .25s,transform .25s var(--ease),background .15s;
+  position:fixed;left:50%;bottom:28px;z-index:51;   /* above the nav (50) and the pinned proof, under the sign-up card */
+  translate:-50% 0;
+  height:64px;min-width:300px;padding:0 40px;border:none;border-radius:18px;
+  background:var(--blue);color:#fff;font-family:var(--f-ui);font-size:20px;letter-spacing:.01em;
+  box-shadow:0 14px 36px -10px rgba(0,110,253,.55);
+  transition:opacity .25s,transform .25s var(--ease),background .15s,left .5s var(--ease);
 }
-.float-cta:hover{background:var(--blue-hover)}
-.float-cta.hide{opacity:0;transform:translateY(-6px);pointer-events:none}
+/* while the proof is pinned the phone's composer sits where the button would, so it slides under the left
+   column (headline + mascot); --cta-x is that column's centre, set by pillState */
+.float-cta.aside{left:var(--cta-x,25%)}
+.float-cta:hover{background:var(--blue-hover);transform:translateY(-2px)}
+.float-cta.hide{opacity:0;transform:translateY(12px);pointer-events:none}
 /* ===== PHONE CTA BAR ===== */
 .m-cta{display:none}
 @media(max-width:767.98px){
@@ -1061,7 +1078,9 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   .hero-h{font-size:clamp(60px,3.9vw,72px)}
   .hero-copy{max-width:900px}
   .hero-sub{font-size:22px;margin-top:32px}
-  .hero-trust{font-size:17px;margin-top:22px}
+  .hero-trust{font-size:17px;margin-top:36px}
+  .hero-trust .beta{font-size:13px;line-height:22px}
+  .float-cta{height:72px;min-width:340px;font-size:22px;border-radius:20px}
   .film-stats .n{font-size:60px}
   .film-stats .l{font-size:17px}
   .film{width:min(1240px,100%)}
@@ -1106,7 +1125,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   </a>
 </nav>
 
-<button type="button" class="float-cta hide" id="floatCta" aria-label="text cued">text cued</button>
+<button type="button" class="float-cta" id="floatCta" aria-label="text cued">text cued</button>
 
 <!-- Phones: a full-width "text cued" bar pinned to the bottom (the floating
      pill and the hero's in-flow button are desktop). Full height on the hero,
@@ -1129,7 +1148,10 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
       <h1 class="hero-h"><span class="kicker">meet cued</span>the fitness coach that<span class="sr-only"> lives in your texts.</span><span class="rot" id="heroRot" aria-hidden="true"><span class="rot-item on">lives in your texts.</span><span class="rot-item">replaces <span class="rot-icons"><img src="images/app-icons/hevy.png" alt="Hevy"><img src="images/app-icons/MyFitnessPal%20Review.jpg" alt="MyFitnessPal"><img src="images/app-icons/MacroFactor-MacroTracker_icon.png" alt="MacroFactor"><img src="images/app-icons/notes.png" alt="Notes"><img src="images/app-icons/reminders_app.webp" alt="Reminders"><img src="images/app-icons/pen_paper.png" alt="pen and paper"></span></span><span class="rot-item">builds your workouts.</span><span class="rot-item">tracks your food.</span><span class="rot-item">knows the college life.</span><span class="rot-item">knows your schedule.</span></span></h1>
       <p class="hero-sub">knows your class schedule, your lifts and your food. <span class="b">all over text.</span></p>
       <div class="hero-cta"><button type="button" class="btn sq" id="heroCtaTop">text cued</button></div>
-      <p class="hero-trust"><span class="beta">beta</span>texting with students at <b>berkeley</b>, <b>brown</b>, <b>nyu</b>, <b>harvey mudd</b> and <b>uc merced</b>.</p>
+      <div class="hero-trust">
+        <p class="ht-lead"><span class="beta">beta</span>trusted by students at</p>
+        <ul class="ht-schools"><li>uc berkeley</li><li>uc merced</li><li>nyu</li><li>brown</li><li>harvey mudd</li></ul>
+      </div>
     </div>
     <!-- The mascot: two locked-off render clips (founder, 2026-11-14) played
          back to back with a short crossfade, forever — muted and inline so
@@ -1650,7 +1672,10 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   const vis = {hero: true, close: false, faq: false, proof: false};
   window.proofActive = false;
   function pillState(){
-    pill.classList.toggle('hide', vis.hero || vis.close || vis.faq);
+    pill.classList.toggle('hide', vis.close || vis.faq);   // shown over the hero too: it IS the hero's button now
+    const left = window.proofActive && document.querySelector('.proof-sticky .proof-left');
+    if (left){ const r = left.getBoundingClientRect(); pill.style.setProperty('--cta-x', (r.left + r.width / 2) + 'px'); }
+    pill.classList.toggle('aside', !!left);
     if (mCta) mCta.classList.toggle('hide', vis.close || vis.faq);   // the close has the same button; nothing to sell past it
   }
   window.pillState = pillState;
