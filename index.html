@@ -74,6 +74,7 @@
   --blue-hover:#0052BD;     /* the spec calls this --blue-ink; that name is taken below */
   --blue-deep:var(--blue-hover);
   --blue-soft:#E9F1FF;
+  --blue-text:#0063E3;      /* the brand blue a step darker, for SMALL text: #006EFD is 3.8:1 on cream, this is 4.55 (AA). Headlines keep --blue. */
   --blue-ink:#FFFFFF;       /* text ON blue — the sign-up card reads this name */
   --black:#0B0B0C;
   --white:#FFFFFF;
@@ -85,12 +86,13 @@
   --tint-2:var(--cream);
   --poll-fill:#FCEBD0;      /* iOS 26 Messages poll pill (kept) */
   --poll-ink:#E9902E;
+  --poll-text:#87521A;      /* poll / checklist TEXT: the orange itself is 2.1:1 on its pill; rings and fills keep --poll-ink */
   --poll-pick:#FADFB8;
   /* page surfaces + aliases the sign-up card (.co-*) depends on */
   --bg:var(--cream-2);      /* page default: light cream, never white */
   --ink:var(--black);
   --ink-2:var(--gray-text);
-  --ink-3:#8A8A92;
+  --ink-3:#5F5F66;          /* was #8A8A92 (2.9:1 on cream); now 4.5+ on cream and on the phone slab */
   --line:#E8DCCF;           /* warm hairlines */
   --fill:#EFE3D7;           /* status pill, dark-mode button, composer plus */
   --card:#FFFFFF;
@@ -263,7 +265,7 @@ nav .btn{height:44px;padding:0 20px;font-size:16px}
 .rot-icons{display:inline-flex;gap:.08em;vertical-align:-.06em;margin-left:.06em}
 .rot-icons img{width:.72em;height:.72em;border-radius:.18em;object-fit:cover}
 .hero-sub{font-size:clamp(17px,1.45vw,20px);line-height:1.5;color:var(--gray-text);max-width:30em;margin:28px 0 0}
-.hero-sub .b{color:var(--blue)}
+.hero-sub .b{color:var(--blue-text)}
 .hero-h .b{color:var(--blue)}
 .hero-h .g{color:var(--gray-text)}
 .ic{display:inline-block;width:1em;height:1em;border-radius:.22em;vertical-align:-.14em;margin:0 .15em;object-fit:cover}
@@ -299,7 +301,7 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 #trust .tr-n{font-family:var(--f-head);font-size:clamp(48px,4.4vw,66px);line-height:1;color:var(--ink);letter-spacing:-.01em}
 #trust .tr-l{margin:12px 0 0;font-size:clamp(16px,1.5vw,21px);color:var(--gray-text)}
 #trust .tr-lead{margin:clamp(30px,4vw,56px) 0 0;display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(15px,1.2vw,18px);color:var(--gray-text)}
-#trust .beta{padding:0 9px;border:1px solid var(--blue);border-radius:999px;font-size:.8em;line-height:1.7;color:var(--blue)}
+#trust .beta{padding:0 9px;border:1px solid var(--blue);border-radius:999px;font-size:.8em;line-height:1.7;color:var(--blue-text)}
 .tr-mq{overflow:hidden;margin-top:clamp(16px,2vw,28px);padding:4px 0;
   -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
           mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent)}
@@ -452,7 +454,7 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 /* poll + checklist (iOS 26 Messages pills) */
 .poll,.checklist{
   align-self:flex-start;display:flex;flex-direction:column;gap:.4em;width:78%;
-  margin-top:.48em;font-size:.62em;font-weight:600;color:var(--poll-ink);
+  margin-top:.48em;font-size:.62em;font-weight:600;color:var(--poll-text);
 }
 .poll-row{
   display:flex;align-items:center;justify-content:space-between;gap:1em;
@@ -584,7 +586,7 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 @media(prefers-reduced-motion:reduce){.js .thread[data-play] > .msg.tap.on::after{animation:none}}
 #proof .msg.tap::after,.thread-card .msg.tap::after{content:'👍'!important;   /* the later `#proof .msg.t::after{content:none}` ties on specificity */position:absolute;left:-.6em;top:-.9em;right:auto;bottom:auto;width:auto;height:auto;font-size:.8em;line-height:1;background:var(--card);border-radius:999px;padding:.3em .4em;box-shadow:0 1px 0 var(--line);border-radius:999px}
 /* poll "add choice" row */
-.poll-add{font-size:.85em;font-weight:500;color:var(--poll-ink);padding:.2em 1.35em 0}
+.poll-add{font-size:.85em;font-weight:500;color:var(--poll-text);padding:.2em 1.35em 0}
 @media(max-width:1023.98px){.msg.card{max-width:92%}}
 
 /* ===== PHONE ===== */
@@ -1003,7 +1005,7 @@ html:not(.js) .props{display:none}
 .faq-list summary::-webkit-details-marker{display:none}
 .faq-list summary::after{content:'+';font-size:24px;font-weight:300;color:var(--ink-3);flex-shrink:0;transition:color .15s}
 .faq-list details[open] summary::after{content:'–';color:var(--blue)}
-.faq-list details[open] summary{color:var(--blue)}
+.faq-list details[open] summary{color:var(--blue-text)}
 .faq-body{padding:0 0 22px;color:var(--gray-text);font-size:18px;line-height:1.55;max-width:640px}
 /* "who built this?" carries the founder story: a small render beside two short paragraphs */
 .faq-founder{display:flex;gap:20px;align-items:flex-start;max-width:none}
@@ -1017,7 +1019,7 @@ html:not(.js) .props{display:none}
 .faq-founder p+p{margin-top:10px}
 .faq-founder strong{color:var(--ink);font-weight:500}
 .faq-founder .sig{font-size:15px;margin-top:14px}
-.faq-founder .sig a{color:var(--blue);margin-left:8px}
+.faq-founder .sig a{color:var(--blue-text);margin-left:8px}
 @media(max-width:767.98px){#faq h2{font-size:36px}.faq-list summary{font-size:18px}.faq-body{font-size:16px}.faq-mascot{width:104px;margin:0 0 0 -6px}.faq-founder{gap:14px}}
 
 /* ===== FOOTER ===== */
@@ -1213,7 +1215,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
     <div class="hero-visual">
     <div class="hero-video" id="heroVideo" aria-hidden="true">
       <video class="on" src="assets/hero/cued-hero.mp4" poster="assets/hero/cued-hero-poster.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
-      <video src="assets/hero/cued-hero-2.mp4" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+      <video src="assets/hero/cued-hero-2.mp4" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
       <!-- The still: shown instead of the clips whenever autoplay is refused
            (iOS Low Power Mode, Reduce Motion, a browser policy) — otherwise iOS
            paints a paused player with controls over the hero. -->
@@ -1224,7 +1226,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
          place the hero shows the medium itself (a reader, 2026-11-15: "highlight
          that it lives in your iMessage"). Decorative; the headline says texts. -->
     <div class="hero-notif" aria-hidden="true">
-      <img src="images/imessage-icon.png" alt="" width="38" height="38">
+      <img src="images/imessage-icon-76.webp" alt="" width="38" height="38">
       <div class="hn-body"><div class="hn-row"><b>cued</b><span>now</span></div><div class="hn-text">gym time tomorrow?</div></div>
     </div>
     </div>
@@ -1277,7 +1279,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
         </div>
         <div class="phone-wrap"><div class="phone"><div class="phone-screen">
           <div class="ph-head">
-            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
             <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">reading your calendar…</div></div>
           </div>
           <div class="screen">
@@ -1316,7 +1318,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
         </div>
         <div class="phone-wrap"><div class="phone"><div class="phone-screen">
           <div class="ph-head">
-            <picture><source srcset="assets/mascot/v2/cued-face-256-light.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256-light.png" alt="" width="44" height="44"></picture>
+            <picture><source srcset="assets/mascot/v2/cued-face-256-light.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256-light.png" alt="" width="44" height="44"></picture>
             <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">logging your sets…</div></div>
           </div>
           <div class="screen">
@@ -1360,7 +1362,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
         </div>
         <div class="phone-wrap"><div class="phone"><div class="phone-screen">
           <div class="ph-head">
-            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
             <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">logging your plate…</div></div>
           </div>
           <div class="screen">
@@ -1391,7 +1393,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
         </div>
         <div class="phone-wrap"><div class="phone"><div class="phone-screen">
           <div class="ph-head">
-            <picture><source srcset="assets/mascot/v2/cued-face-256-light.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256-light.png" alt="" width="44" height="44"></picture>
+            <picture><source srcset="assets/mascot/v2/cued-face-256-light.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256-light.png" alt="" width="44" height="44"></picture>
             <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">picking up where we left off…</div></div>
           </div>
           <div class="screen">
@@ -1423,7 +1425,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
         </div>
         <div class="phone-wrap"><div class="phone"><div class="phone-screen">
           <div class="ph-head">
-            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+            <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
             <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">reading last night's sleep…</div></div>
           </div>
           <div class="screen">
@@ -1456,22 +1458,22 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
     <div class="apps-row" data-io>
       <h3>plugs into what you already use.</h3>
       <div class="apps">
-        <div class="app"><img src="images/app-icons/google-calendar.webp" alt=""><span>google calendar</span></div>
-        <div class="app"><img src="images/app-icons/canvas-student.jpg" alt=""><span>canvas</span></div>
-        <div class="app"><img src="images/app-icons/google-health.webp" alt=""><span>google health<span class="app-sub"><br>(fitbit, pixel watch)</span></span></div>
-        <div class="app"><img src="images/app-icons/apple-watch.webp" alt=""><span>apple watch</span></div>
-        <div class="app"><img src="images/app-icons/strava.webp" alt=""><span>strava</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/google-calendar.webp" alt=""><span>google calendar</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/canvas-student.jpg" alt=""><span>canvas</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/google-health.webp" alt=""><span>google health<span class="app-sub"><br>(fitbit, pixel watch)</span></span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/apple-watch.webp" alt=""><span>apple watch</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/strava.webp" alt=""><span>strava</span></div>
       </div>
     </div>
     <div class="apps-row" data-io>
       <h3>replaces what you don't need.</h3>
       <div class="apps retired">
-        <div class="app"><img src="images/app-icons/MyFitnessPal%20Review.jpg" alt=""><span>myfitnesspal</span></div>
-        <div class="app"><img src="images/app-icons/MacroFactor-MacroTracker_icon.png" alt=""><span>macrofactor</span></div>
-        <div class="app"><img src="images/app-icons/hevy.png" alt=""><span>hevy</span></div>
-        <div class="app"><img src="images/app-icons/notes.png" alt=""><span>notes</span></div>
-        <div class="app"><img src="images/app-icons/reminders_app.webp" alt=""><span>reminders</span></div>
-        <div class="app"><img src="images/app-icons/pen_paper.png" alt=""><span>pen &amp; paper</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/MyFitnessPal%20Review.jpg" alt=""><span>myfitnesspal</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/MacroFactor-MacroTracker_icon.png" alt=""><span>macrofactor</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/hevy.png" alt=""><span>hevy</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/notes.png" alt=""><span>notes</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/reminders_app.webp" alt=""><span>reminders</span></div>
+        <div class="app"><img loading="lazy" src="images/app-icons/pen_paper.png" alt=""><span>pen &amp; paper</span></div>
       </div>
     </div>
     <p class="apps-note" data-io>everything optional. the only thing i need is your number.</p>
@@ -1492,7 +1494,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
     </div>
     <div class="thread-card" data-io>
       <div class="ph-head">
-        <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+        <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img loading="lazy" class="ph-avatar" src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
         <div class="ph-id"><div class="ph-name">cued</div><div class="ph-status">keeping this between us…</div></div>
       </div>
       <div class="thread coach-left" data-play data-cap="today · 9:30 pm">
@@ -1512,7 +1514,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
 
 <!-- ===== CLOSE ===== -->
 <section id="signup" class="blend" style="--from:var(--cream)" data-label="text cued">
-  <div class="campanile r" aria-hidden="true"><img src="images/hero-drawing.png" alt="" width="1920" height="650"></div>
+  <div class="campanile r" aria-hidden="true"><img loading="lazy" src="images/hero-drawing.png" alt="" width="1920" height="650"></div>
   <div class="wrap">
     <!-- The render is flattened to --cream and the close sits on cream-2, so a
          soft cream glow behind it (::before) carries the render's backdrop out
@@ -1711,6 +1713,12 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
       useStill();
     } else {
       if (clips.length > 1) clips[0].removeAttribute('loop');   // the script hands off instead
+      // Only the first clip loads with the page (the rest are preload="none",
+      // ~1.3 MB a phone shouldn't pay for before first paint). Once clip 1 is
+      // actually playing, the rest start buffering; the handoff is ~9s away.
+      clips[0].addEventListener('playing', () => {
+        clips.slice(1).forEach(v => { if (v.preload !== 'auto'){ v.preload = 'auto'; v.load(); } });
+      }, {once: true});
       clips.forEach(v => {
         v.addEventListener('timeupdate', () => { if (v === clips[cur] && v.duration && v.duration - v.currentTime <= LEAD) swap(); });
         v.addEventListener('ended', () => { if (v === clips[cur]) swap(); });

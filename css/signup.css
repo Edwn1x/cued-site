@@ -154,7 +154,7 @@
 .fo-consent i::after{content:'';width:8px;height:4.5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .22s var(--ease)}
 .fo-consent.sel i{background:var(--co-blue);border-color:var(--co-blue)}
 .fo-consent.sel i::after{transform:translateY(-1px) rotate(-45deg) scale(1)}
-.fo-consent a{color:var(--co-blue);text-decoration:none}
+.fo-consent a{color:var(--blue-text,var(--co-blue));text-decoration:none}
 .fo-consent a:hover{text-decoration:underline}
 
 /* Footer — the one submit (the hero's button), with the server's word when something's wrong */
