@@ -303,12 +303,6 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 #trust .tr-mq.rev .tr-track{animation-direction:reverse}
 #trust .tr-track .msg{flex:none;align-self:auto;max-width:none;margin:0 .45em;font-size:clamp(17px,1.5vw,22px);white-space:nowrap}
 @keyframes trmq{to{transform:translateX(-50%)}}
-/* fade in AND out with the scroll (founder, 2026-12-16): each piece rises in as it enters the window and fades
-   away as it leaves, either way (the script toggles .in per piece, so the number still shows in the hero's
-   peek; --i staggers pieces that arrive together) */
-.js #trust .tr-fade{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
-.js #trust .tr-fade.in{opacity:1;transform:none;transition-duration:.7s;transition-delay:calc(var(--i,0) * 110ms)}
-@media(prefers-reduced-motion:reduce){.js #trust .tr-fade{opacity:1;transform:none;transition:none}}
 @media(max-width:767.98px){
   #trust{padding:0 0 8px}
   .tr-mq{-webkit-mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent)}
@@ -1205,12 +1199,12 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
      from #trList (two orders, opposite directions, each duplicated for a seamless loop). ===== -->
 <section id="trust" class="cream" aria-label="who uses cued">
   <div class="wrap">
-    <div class="tr-n tr-fade" style="--i:0">10,000+</div>
-    <p class="tr-l tr-fade" style="--i:1">texts with cued in our first two months</p>
-    <p class="tr-lead tr-fade" style="--i:2"><span class="beta">beta</span>trusted by students at</p>
+    <div class="tr-n">10,000+</div>
+    <p class="tr-l">texts with cued in our first two months</p>
+    <p class="tr-lead"><span class="beta">beta</span>trusted by students at</p>
   </div>
-  <div class="tr-mq tr-fade" style="--i:3" aria-hidden="true"><div class="tr-track thread" id="tr1"></div></div>
-  <div class="tr-mq rev tr-fade" style="--i:4" aria-hidden="true"><div class="tr-track thread" id="tr2"></div></div>
+  <div class="tr-mq" aria-hidden="true"><div class="tr-track thread" id="tr1"></div></div>
+  <div class="tr-mq rev" aria-hidden="true"><div class="tr-track thread" id="tr2"></div></div>
   <ul class="sr-only" id="trList"><li>uc berkeley</li><li>uc merced</li><li>nyu</li><li>brown</li><li>harvey mudd</li></ul>
 </section>
 
@@ -1714,13 +1708,8 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   faq && ioPill.observe(faq);   // past the close there's nothing left to sell — no pill over the FAQ/footer
 })();
 
-// === Trust section: the schools twice over, two orders, opposite directions; fades in/out with the scroll ===
+// === Trust rows (phones): the schools twice over, two orders, opposite directions ===
 (function(){
-  const sec = document.getElementById('trust');
-  if (sec && 'IntersectionObserver' in window){
-    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), {threshold: 0.25});
-    sec.querySelectorAll('.tr-fade').forEach(el => io.observe(el));
-  } else if (sec) sec.querySelectorAll('.tr-fade').forEach(el => el.classList.add('in'));
   const names = Array.from(document.querySelectorAll('#trList li')).map(li => li.textContent);
   if (!names.length) return;
   const orders = [names, names.slice(2).concat(names.slice(0, 2)).reverse()];
