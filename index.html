@@ -290,7 +290,10 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
    "say anything." strip's two opposite rows), then for desktop too ("what if we do the same thing for desktop?").
    The number on top, then the schools as iMessage bubbles in two rows drifting in opposite directions — the
    reader's blue on the first, the coach's white on the second, so the rows read as a thread. ===== */
-#trust{text-align:center;padding:clamp(8px,2vw,28px) 0 clamp(48px,6vw,96px);overflow:hidden;--bubble-coach:#fff}
+/* its own band of the lighter cream, fading in from the hero's cream and out into the film's (the page's soft seams,
+   .blend + .blend-to; founder: "fade out/in color around it"). The bottom padding clears the seam's band so the
+   bubble tails (carved in --bg = cream-2) never sit on the fade. */
+#trust{text-align:center;padding:clamp(40px,5vw,72px) 0 clamp(100px,14vh,170px);overflow:hidden}
 #trust .tr-n{font-family:var(--f-head);font-size:clamp(48px,4.4vw,66px);line-height:1;color:var(--ink);letter-spacing:-.01em}
 #trust .tr-l{margin:12px 0 0;font-size:clamp(16px,1.5vw,21px);color:var(--gray-text)}
 #trust .tr-lead{margin:clamp(30px,4vw,56px) 0 0;display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(15px,1.2vw,18px);color:var(--gray-text)}
@@ -304,7 +307,7 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 #trust .tr-track .msg{flex:none;align-self:auto;max-width:none;margin:0 .45em;font-size:clamp(17px,1.5vw,22px);white-space:nowrap}
 @keyframes trmq{to{transform:translateX(-50%)}}
 @media(max-width:767.98px){
-  #trust{padding:0 0 8px}
+  #trust{padding:32px 0 44px}
   .tr-mq{-webkit-mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent)}
 }
 @media(prefers-reduced-motion:reduce){.tr-track{animation:none}}
@@ -1197,7 +1200,7 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
 
 <!-- ===== TRUST — the number and the schools, between the hero and the film. The rows are built by the script below
      from #trList (two orders, opposite directions, each duplicated for a seamless loop). ===== -->
-<section id="trust" class="cream" aria-label="who uses cued">
+<section id="trust" class="blend blend-to" style="--from:var(--cream);--to:var(--cream)" aria-label="who uses cued">
   <div class="wrap">
     <div class="tr-n">10,000+</div>
     <p class="tr-l">texts with cued in our first two months</p>
