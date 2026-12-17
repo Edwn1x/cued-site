@@ -279,7 +279,9 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
    with the headline, so it finishes the read (headline → what it does → text cued). Centred across both columns
    it belonged to neither and floated mid-page. Hidden on phones (the pinned bar is their hero CTA). */
 #hero .hero-cta{margin-top:clamp(28px,3.4vw,44px)}
-#heroCtaTop{height:64px;min-width:260px;padding:0 44px;font-size:20px;border-radius:16px;box-shadow:0 10px 26px -14px rgba(0,110,253,.5);transition:background .15s,transform .2s var(--ease)}
+#heroCtaTop{height:64px;min-width:260px;padding:0 44px;font-size:20px;border-radius:16px;box-shadow:0 10px 26px -14px rgba(0,110,253,.5);transition:background .15s,transform .2s var(--ease),translate .35s cubic-bezier(.3,1.4,.5,1)}
+/* magnetic (2026-12-16): with a mouse, the button leans a few px toward the cursor when it comes near (the hero
+   script writes `translate`, leaving `transform` to the hover lift); off for touch and reduced motion */
 #heroCtaTop:hover{transform:translateY(-2px)}
 /* the one usage number, right under the button (2026-12-16; it sat alone under the film first and read as
    stranded). A floor actually passed — "first two months" so it stays true; never a projection. */
@@ -572,6 +574,11 @@ picture.ic img{display:block;width:100%;height:100%;object-fit:cover;border-radi
 /* tapback on a reader bubble (the pseudo-element must out-rank the
    `#proof .msg.t::after{content:none}` tail-stripper, hence the id) */
 .msg.tap{position:relative;overflow:visible}
+/* the tapback lands like Messages' own (2026-12-16): a beat after its bubble, a liquid squash-and-settle */
+.js .thread[data-play] > .msg.tap:not(.on)::after{transform:scale(0)}
+.js .thread[data-play] > .msg.tap.on::after{animation:tapback .62s cubic-bezier(.3,1.2,.5,1) .38s both}
+@keyframes tapback{0%{transform:scale(0)}45%{transform:scale(1.28,.8)}65%{transform:scale(.9,1.12)}82%{transform:scale(1.05,.96)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.js .thread[data-play] > .msg.tap.on::after{animation:none}}
 #proof .msg.tap::after,.thread-card .msg.tap::after{content:'👍'!important;   /* the later `#proof .msg.t::after{content:none}` ties on specificity */position:absolute;left:-.6em;top:-.9em;right:auto;bottom:auto;width:auto;height:auto;font-size:.8em;line-height:1;background:var(--card);border-radius:999px;padding:.3em .4em;box-shadow:0 1px 0 var(--line);border-radius:999px}
 /* poll "add choice" row */
 .poll-add{font-size:.85em;font-weight:500;color:var(--poll-ink);padding:.2em 1.35em 0}
@@ -1559,6 +1566,25 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
   const pill = document.getElementById('floatCta');
   const mCta = document.getElementById('mCta');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // The hero button is magnetic with a mouse: inside ~150px it leans toward the cursor (≤10px), springing back
+  // when the cursor leaves. Writes `translate` only; off for touch screens and reduced motion.
+  const mag = document.getElementById('heroCtaTop');
+  if (mag && hero && matchMedia('(hover: hover) and (pointer: fine)').matches && !reduce.matches){
+    let raf = 0, mx = 0, my = 0;
+    const R = 150, MAX = 10;
+    const apply = () => {
+      raf = 0;
+      const r = mag.getBoundingClientRect();
+      const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy), reach = R + Math.max(r.width, r.height) / 2;
+      if (d > reach){ mag.style.translate = ''; return; }
+      const k = (1 - d / reach) * MAX / Math.max(1, d) * 2.2;
+      mag.style.translate = `${Math.max(-MAX, Math.min(MAX, dx * k)).toFixed(1)}px ${Math.max(-MAX, Math.min(MAX, dy * k)).toFixed(1)}px`;
+    };
+    hero.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(apply); });
+    hero.addEventListener('pointerleave', () => { mag.style.translate = ''; });
+  }
 
   // Hero: fade the block in on load (400ms).
   const heroIn = document.getElementById('heroIn');

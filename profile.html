@@ -102,6 +102,24 @@ html.dark .brand .logo-dark{display:block}
 main{max-width:640px;margin:0 auto;padding:112px 20px 48px;overflow-x:clip}
 .state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:64px 0 40px;color:var(--ink-2);font-size:16px;line-height:1.5}
 .state[hidden]{display:none}
+/* Skeleton handoff (2026-12-16): while the profile loads, the page's own shapes stand in — Cued's two intro
+   bubbles, the tab row, a section header and a few rows — on a slow shimmer; when the data lands they fade out
+   and the real page fades up in the same places. Colours are the page's tokens, so dark mode is free. */
+.sk{display:block;padding:0;text-align:left;transition:opacity .25s ease}
+.sk.out{opacity:0}
+.sk i{display:block;background:var(--fill);border-radius:12px;position:relative;overflow:hidden}
+.sk i::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 70%,transparent),transparent);animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{to{transform:translateX(100%)}}
+.sk .b1{width:68%;height:40px;border-radius:1.05em}
+.sk .b2{width:46%;height:40px;border-radius:1.05em;margin-top:6px}
+.sk .tb{display:flex;gap:8px;margin:28px 0 0}
+.sk .tb i{width:72px;height:34px;border-radius:999px}
+.sk .h{width:38%;height:26px;margin-top:44px}
+.sk .r{height:18px;margin-top:22px}
+.sk .r:nth-of-type(2n){width:86%}
+#profile.enter{animation:profileIn .45s ease both}
+@keyframes profileIn{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.sk i::after{animation:none}#profile.enter{animation:none}.sk{transition:none}}
 .state p{max-width:36ch}
 .state .who{font-family:var(--f-header);font-size:28px;color:var(--ink);letter-spacing:-.01em}
 .state .back{color:var(--blue);font-weight:500}
@@ -322,8 +340,11 @@ try{if(localStorage.getItem('cued-theme')==='dark')document.documentElement.clas
 </nav>
 
 <main>
-  <div class="state" id="stateLoading" aria-live="polite">
-    <div class="typing" aria-label="Loading"><i></i><i></i><i></i></div>
+  <div class="state sk" id="stateLoading" aria-live="polite" aria-busy="true" aria-label="Loading your profile">
+    <i class="b1"></i><i class="b2"></i>
+    <div class="tb"><i></i><i></i><i></i><i></i><i></i></div>
+    <i class="h"></i>
+    <div><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></div>
   </div>
 
   <div class="state" id="stateNoToken" hidden>
@@ -886,8 +907,13 @@ function show(id){
       return;
     }
     document.title = `Cued — ${body.profile.first_name || 'your profile'}`;
+    // the handoff: the skeleton fades, then the real page rises into its place
+    const sk = document.getElementById('stateLoading');
+    sk.classList.add('out');
+    await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220));
     show(null);
     render(body.profile);
+    document.getElementById('profile').classList.add('enter');
   } catch (e) {
     document.getElementById('errorText').textContent = 'couldn’t reach Cued right now. check your connection and try again.';
     show('stateError');
