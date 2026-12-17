@@ -1052,11 +1052,11 @@ footer{position:relative;overflow:hidden;isolation:isolate;background:var(--crea
    Still the same element (#floatCta, source "floating"), fixed over the nav rather than inside it, and still
    shown only mid-page: hidden while the hero, the close or the FAQ is in view (see pillState). */
 .float-cta{
-  position:fixed;top:14px;right:var(--pad);z-index:51;   /* 14px = (the nav's 72px - 44px) / 2; above the nav (50), under the sign-up card */
+  position:fixed;top:17px;right:var(--pad);z-index:51;   /* 17px = (the nav's 72px - 38px) / 2; above the nav (50), under the sign-up card */
   /* the hero button's look at nav scale (2026-12-16, founder: "look more like the button on the hero"): squarish
      12px corners instead of a pill, a wider pad, the same soft blue glow and hover lift */
-  height:44px;padding:0 26px;border:none;border-radius:12px;
-  background:var(--blue);color:#fff;font-family:var(--f-ui);font-size:16px;
+  height:38px;padding:0 18px;border:none;border-radius:10px;
+  background:var(--blue);color:#fff;font-family:var(--f-ui);font-size:14.5px;
   box-shadow:0 8px 20px -12px rgba(0,110,253,.55);
   transition:opacity .25s,transform .25s var(--ease),background .15s;
 }
