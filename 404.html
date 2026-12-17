@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>not found · cued</title>
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
+<!--
+  GitHub Pages serves this for ANY missing path, at that path (cued.fit/a/b/c shows it with the
+  URL unchanged), so every link and asset here is ROOT-ABSOLUTE. Home page system: cream, Hedvig +
+  Outfit, the brand blue, one mascot render (cued-run, otherwise unused) on its own cream with the
+  renders' soft edge mask. Umami still counts the visit, so broken links show up by path.
+-->
+<style>
+:root{
+  color-scheme:light;
+  --blue:#006EFD;--blue-hover:#0052BD;--blue-text:#0063E3;
+  --ink:#0B0B0C;--gray-text:#5A5A60;--ink-3:#5F5F66;
+  --cream:#F5EAE0;--line:#E8DCCF;
+  --f-head:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
+  --f-ui:'Outfit', -apple-system, sans-serif;
+  --pad:24px;
+}
+@media(min-width:1024px){:root{--pad:64px}}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{display:flex;flex-direction:column;min-height:100svh;font-family:var(--f-ui);background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+nav{display:flex;align-items:center;height:72px;padding:0 var(--pad)}
+.brand{display:flex;align-items:center;gap:9px;font-size:22px;color:var(--blue);letter-spacing:-.2px}
+.brand svg{display:block;width:28px;height:28px}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:48px;max-width:1200px;width:100%;margin:0 auto;padding:24px var(--pad) 72px}
+.code{font-size:16px;color:var(--ink-3)}
+h1{font-family:var(--f-head);font-weight:400;font-size:clamp(44px,5.4vw,72px);line-height:1.04;letter-spacing:-.01em;margin-top:12px;text-wrap:balance}
+p.sub{margin-top:24px;max-width:28em;font-size:clamp(18px,1.5vw,20px);line-height:1.55;color:var(--gray-text)}
+.go{display:inline-flex;align-items:center;justify-content:center;margin-top:36px;height:56px;padding:0 32px;border-radius:14px;background:var(--blue);color:#fff;font-size:18px;box-shadow:0 10px 26px -14px rgba(0,110,253,.5);transition:background .15s}
+.go:hover{background:var(--blue-hover)}
+.more{margin-top:24px;font-size:16px;color:var(--gray-text)}
+.more a{color:var(--blue-text)}
+.more a:hover{color:var(--blue-hover)}
+.mascot{justify-self:center;width:min(100%,520px);line-height:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+.mascot img{width:100%;height:auto;display:block}
+footer{padding:24px var(--pad) 32px;font-size:15px;color:var(--gray-text);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center}
+footer a:hover{color:var(--blue)}
+
+@media(max-width:767.98px){
+  nav{height:64px}
+  .brand{font-size:20px}
+  .brand svg{width:26px;height:26px}
+  main{grid-template-columns:1fr;gap:8px;padding:0 var(--pad) 48px;text-align:center}
+  .mascot{order:-1;width:min(78%,340px)}
+  p.sub{margin-left:auto;margin-right:auto;font-size:17px}
+  .go{display:flex;width:100%;margin-top:28px}
+}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="ddb5f65b-1a10-4c50-a155-46ba8095639f"></script>
+</head>
+<body>
+<nav>
+  <a href="/" class="brand" aria-label="cued home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="63" cy="61" r="8.6" fill="#fff"/></svg>
+    <span>cued</span>
+  </a>
+</nav>
+<main>
+  <div>
+    <p class="code">404</p>
+    <h1>this page ran off.</h1>
+    <p class="sub">the link might be old, or a letter slipped. if one of my texts sent you here, text me and i'll send a fresh one.</p>
+    <a class="go" href="/">back to cued.fit</a>
+    <p class="more">or read the <a href="/privacy.html">privacy policy</a> and <a href="/terms.html">terms</a>.</p>
+  </div>
+  <picture class="mascot"><source srcset="/assets/mascot/v2/cued-run.webp" type="image/webp"><img src="/assets/mascot/v2/cued-run.jpg" alt="cued, the round white mascot, running off with a blue ball" width="900" height="900"></picture>
+</main>
+<footer><span>cued</span><span>&copy; 2026</span><span>made in berkeley, for everyone</span></footer>
+</body>
+</html>
