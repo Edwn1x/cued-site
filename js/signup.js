@@ -782,6 +782,18 @@
     u.addEventListener('click', () => { stats.classList.toggle('metric', u.dataset.metric === '1'); stats.querySelectorAll('.co-unit').forEach(x => x.dispatchEvent(new Event('sync'))); changed('stats'); const el = [...stats.querySelectorAll('.fo-in')].find(isMetricRow); if (el) el.focus({ preventScroll: true }); });
     u.addEventListener('sync', sync);
   });
+  // the gliding pill behind the picked unit (css: .co-unit-pill): placed from the picked option's box; a switch
+  // squashes it for a beat, then it springs to the new place
+  const units = stats.querySelector('.co-units');
+  if (units){
+    const pill = document.createElement('i'); pill.className = 'co-unit-pill'; pill.setAttribute('aria-hidden', 'true'); units.prepend(pill);
+    const place = () => { const u = units.querySelector('.co-unit.sel'); if (!u || !u.offsetWidth) return; pill.style.width = u.offsetWidth + 'px'; pill.style.setProperty('--x', u.offsetLeft + 'px'); units.classList.add('glide'); };
+    units.querySelectorAll('.co-unit').forEach(u => u.addEventListener('click', () => {
+      pill.classList.add('sq'); setTimeout(() => { pill.classList.remove('sq'); place(); }, 110);
+    }));
+    document.addEventListener('cued:signup', e => { if (e.detail && e.detail.open) requestAnimationFrame(place); });
+    if ('ResizeObserver' in window) new ResizeObserver(place).observe(units);
+  }
   const phoneIn = form.querySelector('#foPhone');
   phoneIn.addEventListener('input', () => {
     // Formats as they type — (510) 555-1234 — so the number reads back like a contact card.
@@ -894,6 +906,7 @@
     submitBtn.disabled = true;
     const label = submitBtn.textContent;
     submitBtn.textContent = 'setting you up…';
+    submitBtn.classList.add('sending');   // the button folds into a progress track while the sign-up posts (css/signup.css)
     const payload = collect();
     submitted = payload;
     try {
@@ -942,6 +955,7 @@
       showErr('connection error — check your internet and try again.');
     }
     busy = false;
+    submitBtn.classList.remove('sending');
     submitBtn.disabled = false;
     submitBtn.textContent = label;
     setLabel();
@@ -1026,8 +1040,25 @@
   }
   let lastFocus = null;
   let opened = false;
+  // Origin-aware open: the card grows out of the button that was clicked (desktop/tablet; phones keep the bottom
+  // sheet's slide-up). The last click is remembered for a moment; the sheet's transform-origin is set to that point.
+  let lastClick = null;
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button,a'); if (b) lastClick = { r: b.getBoundingClientRect(), t: Date.now() }; }, true);
+  function aimSheet(){
+    const sheet = overlay.querySelector('.co-sheet');
+    overlay.classList.remove('from-origin');
+    if (!sheet || !lastClick || Date.now() - lastClick.t > 1500) return;
+    if (matchMedia('(max-width: 767.98px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cx = lastClick.r.left + lastClick.r.width / 2, cy = lastClick.r.top + lastClick.r.height / 2;
+    sheet.style.transformOrigin = `${Math.round(cx - sheet.offsetLeft)}px ${Math.round(cy - sheet.offsetTop)}px`;
+    sheet.style.transition = 'none';   // jump to the collapsed state (no transition into it)…
+    overlay.classList.add('from-origin');
+    void sheet.offsetWidth;            // …commit it…
+    sheet.style.transition = '';       // …so .open grows it from there
+  }
   function open(source){
     lastFocus = document.activeElement;
+    aimSheet();
     overlay.dataset.source = source || 'unknown';
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');

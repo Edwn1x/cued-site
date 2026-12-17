@@ -40,6 +40,10 @@
 /* Card */
 .co-sheet{width:100%;max-width:460px;height:min(720px,100% - 48px);background:var(--co-sheet);border-radius:24px;box-shadow:var(--co-shadow);display:flex;flex-direction:column;overflow:hidden;transform:translateY(12px);transition:transform .3s var(--ease)}
 .co-bg.open .co-sheet{transform:translateY(0)}
+/* origin-aware open (2026-12-16): the card grows out of the button that was clicked — js/signup.js sets the
+   sheet's transform-origin to that point and adds .from-origin; phones keep the bottom sheet's slide */
+.co-bg.from-origin .co-sheet{transform:scale(.06);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1),opacity .2s ease}
+.co-bg.from-origin.open .co-sheet{transform:none;opacity:1}
 .co-handle{display:none}
 
 /* Header — the mascot, a serif "sign up", how long it takes */
@@ -116,9 +120,17 @@
 
 /* Height + weight: a unit toggle at the label's right, then one row of
    short number fields for the active system (the backend takes either). */
-.co-units{display:inline-flex;gap:4px;padding:2px;border-radius:9px;background:var(--co-fill)}
-.co-unit{background:none;border:none;border-radius:7px;padding:3px 9px;font:inherit;font-size:12.5px;color:var(--co-ink-2);cursor:pointer;transition:color .15s,background .15s}
-.co-unit.sel{color:var(--co-ink);background:var(--co-field)}
+.co-units{display:inline-flex;gap:4px;padding:2px;border-radius:9px;background:var(--co-fill);position:relative;isolation:isolate}
+.co-unit{background:none;border:none;border-radius:7px;padding:3px 9px;font:inherit;font-size:12.5px;color:var(--co-ink-2);cursor:pointer;transition:color .15s}
+.co-unit.sel{color:var(--co-ink)}
+.co-units:not(.glide) .co-unit.sel{background:var(--co-field)}   /* no script yet: the picked option carries its own fill */
+/* the pill glides between the two options and squashes as it lands (2026-12-16) — one element, placed by the
+   script from the picked option's box; .sq briefly widens and flattens it before the spring to the new place */
+.co-units .co-unit-pill{position:absolute;z-index:-1;top:2px;bottom:2px;left:0;width:0;border-radius:7px;background:var(--co-field);
+  transform:translateX(var(--x,0px)) scale(var(--sx,1),var(--sy,1));
+  transition:transform .42s cubic-bezier(.3,1.35,.5,1),width .42s cubic-bezier(.3,1.35,.5,1)}
+.co-units .co-unit-pill.sq{--sx:1.14;--sy:.8;transition-duration:.14s}
+@media(prefers-reduced-motion:reduce){.co-units .co-unit-pill{transition:none}}
 .fo-field[data-f="stats"] .fo-metric{display:none}
 .fo-field[data-f="stats"].metric .fo-metric{display:flex}
 .fo-field[data-f="stats"].metric .fo-us{display:none}
@@ -169,6 +181,15 @@
 .co-success{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;gap:12px}
 .co-success-icon{font-size:38px;margin-bottom:2px;position:relative}
 /* the finish: the PR stars and the dumbbell (the proof's cut-outs) burst out around the 🎉 once, then hold */
+/* button → progress (2026-12-16): while the sign-up posts, #coSubmit's label goes and the button folds into a slim
+   track whose fill creeps toward the end; the success screen replaces it, an error restores the button */
+.co-bg .co-confirm.sending{position:relative;color:transparent;background:transparent;cursor:progress;opacity:1}
+.co-bg .co-confirm.sending::before,.co-bg .co-confirm.sending::after{content:'';position:absolute;left:12%;right:12%;top:50%;height:6px;margin-top:-3px;border-radius:3px}
+.co-bg .co-confirm.sending::before{background:color-mix(in srgb,var(--co-blue) 18%,transparent);animation:co-fold .3s ease-out both}
+.co-bg .co-confirm.sending::after{background:var(--co-blue);transform-origin:left;animation:co-creep 6s cubic-bezier(.1,.6,.2,1) .2s both}
+@keyframes co-fold{from{left:0;right:0;top:0;height:100%;margin-top:0;border-radius:14px;background:var(--co-blue)}}
+@keyframes co-creep{from{transform:scaleX(.04)}to{transform:scaleX(.92)}}
+@media(prefers-reduced-motion:reduce){.co-bg .co-confirm.sending::before,.co-bg .co-confirm.sending::after{animation:none}.co-bg .co-confirm.sending::after{transform:scaleX(.5)}}
 .co-burst{--k:1}
 @media (max-width:767.98px){.co-burst{--k:.7}}   /* phones: the same burst pulled in, or the outer pieces are cut by the sheet's edges */
 .co-burst img{position:absolute;left:50%;top:50%;width:var(--w);height:auto;margin:calc(var(--w) / -2) 0 0 calc(var(--w) / -2);transform:translate(calc(var(--x) * var(--k)),calc(var(--y) * var(--k))) rotate(var(--r));animation:co-burst .75s cubic-bezier(.3,1.45,.5,1) var(--d) both}
