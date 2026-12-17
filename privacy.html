@@ -3,84 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Privacy Policy — Cued</title>
+<title>Privacy Policy · Cued</title>
 <meta name="description" content="How Cued collects, uses, and protects your information — including Google Calendar and Google Health data.">
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Inter:wght@400;500&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
-<script>try{if(localStorage.getItem('cued-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Legal pages share the homepage's tokens: flat white page, iMessage blue,
-   Hedvig serif for headings, Inter for text, Outfit for the wordmark. Dark
-   mode = html.dark, persisted under the same 'cued-theme' key. */
+/* The legal pages in the home page's system (2026-12-16, an Unslop pass): cream paper, Hedvig
+   headings, Outfit text, the brand blue, the home page's nav and footer. privacy.html and
+   terms.html share this sheet word for word; the legal TEXT is untouched. One moment: "the short
+   version", a few texts from cued, each one a promise the section below makes. One signature:
+   anything you can text cued (STOP, START, HELP) is set as a small blue bubble (.say). No dark mode
+   (the home page dropped it 2026-11-14; a saved cued-theme is ignored here too). */
 :root{
   color-scheme:light;
-  --blue:#007AFF;--blue-deep:#0062CC;--blue-soft:#E5F1FF;
-  --gray:#E9E9EB;--gray-ink:#000000;
-  --bg:#FFFFFF;--ink:#0A1628;--ink-2:#4A5A6E;--ink-3:#8A95A5;
-  --line:#E5EAF2;--fill:#F2F3F5;
-  --f-header:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
-  --f-msg:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --f-brand:'Outfit', -apple-system, sans-serif;
+  --blue:#006EFD;--blue-hover:#0052BD;--blue-text:#0063E3;
+  --black:#0B0B0C;--ink:var(--black);--gray-text:#5A5A60;--ink-3:#5F5F66;
+  --cream:#F5EAE0;--cream-2:#FBF6F1;--line:#E8DCCF;--card:#FFFFFF;
+  --slab-1:#E6D6C5;--slab-2:#EDE1D4;
+  --f-head:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
+  --f-ui:'Outfit', -apple-system, sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
+  --pad:24px;--wrap:1200px;
 }
-html.dark{
-  color-scheme:dark;
-  --blue:#0A84FF;--blue-deep:#3395FF;--blue-soft:#123A63;
-  --gray:#3B3B3D;--gray-ink:#FFFFFF;
-  --bg:#000000;--ink:#F5F5F7;--ink-2:#A8B3C2;--ink-3:#6E7A8A;
-  --line:#26262A;--fill:#1C1C1E;
-}
+@media(min-width:1024px){:root{--pad:64px}}
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:var(--f-msg);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-a{color:var(--blue);text-decoration:none}
-a:hover{color:var(--blue-deep)}
-a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-family:var(--f-ui);font-weight:400;background:var(--cream-2);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--blue-text);text-decoration:none}
+a:hover{color:var(--blue-hover)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
 
-nav{
-  position:fixed;top:0;left:0;right:0;z-index:50;
-  display:flex;justify-content:space-between;align-items:center;
-  padding:20px clamp(32px,5vw,84px);background:var(--bg);
+/* nav: the home page's, at rest on the cream band, frosted once scrolled */
+#nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;height:72px;padding:0 var(--pad);border-bottom:1px solid transparent;transition:background .25s,border-color .25s}
+#nav.scrolled{background:color-mix(in srgb,var(--cream-2) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:9px;font-size:22px;color:var(--blue);letter-spacing:-.2px}
+.brand:hover{color:var(--blue)}
+.brand svg{display:block;width:28px;height:28px}
+.nav-home{font-size:16px;color:var(--ink)}
+.nav-home:hover{color:var(--blue)}
+
+/* header: kicker, title, date, intro; the short version beside it (below it on phones) */
+.lg-head{background:var(--cream);padding:136px 0 64px}
+.lg-head .wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:center}
+.kicker{font-size:16px;color:var(--gray-text)}
+.kicker a{color:var(--gray-text)}
+.kicker a:hover{color:var(--blue)}
+h1{font-family:var(--f-head);font-weight:400;font-size:clamp(44px,5.6vw,72px);line-height:1.04;letter-spacing:-.01em;margin-top:12px}
+.updated{margin-top:16px;font-size:16px;color:var(--ink-3)}
+.intro{margin-top:28px;max-width:34em;font-size:clamp(18px,1.5vw,20px);line-height:1.6;color:var(--gray-text)}
+
+/* the short version: the conversations' ghost phone, cut short */
+.short{position:relative;isolation:isolate;padding:28px 20px 24px;border-radius:40px}
+.short::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,var(--slab-1),var(--slab-2) 42%)}
+.sh-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.sh-head img{width:44px;height:44px;border-radius:50%;display:block}
+.sh-name{font-size:16px;font-weight:500}
+.sh-status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray-text)}
+.sh-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.sh-cap{text-align:center;font-size:12px;color:var(--ink-3);margin-bottom:12px}
+.short .thread{display:flex;flex-direction:column;gap:8px}
+.msg{align-self:flex-start;max-width:92%;padding:10px 14px;border-radius:20px;background:var(--card);font-size:15.5px;line-height:1.4;color:var(--ink)}
+.sh-foot{margin-top:16px;font-size:13px;line-height:1.45;color:var(--gray-text);text-align:center}
+
+/* things you can text cued: a small reader bubble, the page's one signature */
+.say{display:inline-block;padding:0 .55em;border-radius:.8em;background:var(--blue);color:#fff;font-weight:500;font-size:.88em;line-height:1.55;letter-spacing:.02em;vertical-align:.05em;white-space:nowrap}
+
+/* body: contents on the left (sticky), the text on the right */
+.lg-body{padding:72px 0 120px}
+.lg-body .wrap{display:grid;grid-template-columns:232px minmax(0,680px);gap:80px;justify-content:start}
+.toc{position:sticky;top:104px;align-self:start;max-height:calc(100vh - 128px);overflow:auto}
+.toc-h{font-size:15px;color:var(--ink-3);margin-bottom:12px}
+.toc ol{list-style:none;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 16px;margin-left:-1px;border-left:1px solid transparent;font-size:15px;line-height:1.35;color:var(--gray-text);transition:color .15s,border-color .15s}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current="true"]{color:var(--ink);border-left-color:var(--blue)}
+.toc-other{margin-top:24px;font-size:15px}
+.toc-m{display:none}
+
+.lg-sec{padding:40px 0 8px;border-top:1px solid var(--line)}
+section.lg-sec:first-of-type{border-top:0;padding-top:0}
+h2{font-family:var(--f-head);font-weight:400;font-size:28px;line-height:1.2;margin-bottom:16px}
+.lg-sec p{font-size:17px;line-height:1.7;color:var(--gray-text);margin-bottom:16px}
+.lg-sec strong{color:var(--ink);font-weight:500}
+.lg-sec ul{list-style:none;margin:0 0 20px}
+.lg-sec li{position:relative;padding:4px 0 4px 24px;font-size:17px;line-height:1.65;color:var(--gray-text)}
+.lg-sec li::before{content:'\2013';position:absolute;left:2px;top:4px;color:var(--ink-3)}
+.lg-sec a{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue-text) 35%,transparent);text-underline-offset:3px}
+
+/* footer: the home page's */
+footer{position:relative;overflow:hidden;isolation:isolate;background:var(--cream);border-top:1px solid var(--line);padding:88px var(--pad) 80px;font-size:16px;color:var(--gray-text)}
+.foot{position:relative;z-index:1;max-width:var(--wrap);margin:0 auto}
+.foot-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.foot-col{display:flex;flex-direction:column;gap:12px}
+.foot-h{font-size:15px;color:var(--ink-3);margin-bottom:4px}
+.foot-col a{color:var(--ink);width:max-content}
+.foot a:hover{color:var(--blue)}
+.foot-meta{display:flex;flex-wrap:wrap;gap:24px;margin-top:40px;font-size:15px}
+.foot-mark{position:absolute;left:0;bottom:-.06em;z-index:0;line-height:0;pointer-events:none;font-size:clamp(96px,24vw,360px)}
+.foot-word{display:block;font-weight:700;font-size:1em;line-height:.78;letter-spacing:-.03em;color:var(--blue);opacity:.07}
+.foot-ball{position:absolute;right:-6%;bottom:-38%;width:min(44vw,620px);height:auto;color:var(--blue);opacity:.07;pointer-events:none;z-index:0}
+
+@media(max-width:1023.98px){
+  .lg-head{padding:112px 0 48px}
+  .lg-head .wrap{grid-template-columns:1fr;gap:40px}
+  .short{max-width:440px}
+  .lg-body{padding:40px 0 88px}
+  .lg-body .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .toc{display:none}
+  .toc-m{display:block;margin-bottom:40px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+  .toc-m summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font-size:16px}
+  .toc-m summary::-webkit-details-marker{display:none}
+  .toc-m summary::after{content:'+';font-size:22px;line-height:1;color:var(--ink-3)}
+  .toc-m[open] summary::after{content:'\2013'}
+  .toc-m ol{list-style:none;padding:0 20px 12px}
+  .toc-m a{display:block;padding:10px 0;border-top:1px solid var(--line);font-size:16px;color:var(--gray-text)}
 }
-.brand{display:flex;align-items:center;gap:9px;font-family:var(--f-brand);font-size:22px;font-weight:400;letter-spacing:-.2px;color:var(--blue)}
-.brand img{display:block;width:28px;height:28px}
-.brand .logo-dark{display:none}
-html.dark .brand .logo-light{display:none}
-html.dark .brand .logo-dark{display:block}
-.nav-cta{font-family:var(--f-msg);font-size:15px;font-weight:500;color:var(--ink);padding:6px 2px}
-.nav-cta:hover{color:var(--blue)}
-
-main{max-width:720px;margin:0 auto;padding:148px 24px 96px}
-.eyebrow{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:.02em;margin-bottom:14px}
-h1{font-family:var(--f-header);font-weight:400;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-.updated{font-size:14px;color:var(--ink-3);margin:14px 0 56px}
-.intro{font-size:17px;line-height:1.7;color:var(--ink-2);margin-bottom:8px}
-h2{font-family:var(--f-header);font-weight:400;font-size:1.5rem;letter-spacing:-.01em;line-height:1.2;color:var(--ink);margin:0 0 14px;padding-top:40px;border-top:1px solid var(--line)}
-h2 + h2{border-top:none;padding-top:0}
-section{margin-top:40px}
-p{font-size:16px;line-height:1.7;color:var(--ink-2);margin-bottom:14px}
-p strong,li strong{color:var(--ink);font-weight:500}
-ul{margin:0 0 16px 0;padding:0;list-style:none}
-li{font-size:16px;line-height:1.7;color:var(--ink-2);padding:3px 0 3px 22px;position:relative}
-li::before{content:'';position:absolute;left:4px;top:.78em;width:6px;height:6px;border-radius:50%;background:var(--blue)}
-.note{background:var(--fill);border-radius:16px;padding:16px 18px;margin:8px 0 18px}
-.note p{margin:0;color:var(--ink)}
-footer{padding:28px 20px 32px;text-align:center;font-size:13px;color:var(--ink-3);border-top:1px solid var(--line);margin-top:40px}
-footer a{margin:0 10px;color:var(--ink-2)}
-footer a:hover{color:var(--ink)}
-footer .fmeta{margin-top:10px}
-
-.mode-btn{position:fixed;right:28px;bottom:28px;z-index:45;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gray);color:var(--ink);border:none;cursor:pointer;padding:0;transition:background .25s ease,color .2s ease}
-.mode-btn:hover{color:var(--blue)}
-.mode-btn svg{display:block;width:18px;height:18px;transition:transform .35s var(--ease)}
-.mode-btn:hover svg{transform:rotate(20deg)}
-.mode-btn .ico-sun{display:none}
-html.dark .mode-btn .ico-moon{display:none}
-html.dark .mode-btn .ico-sun{display:block}
-@media(max-width:767.98px){.mode-btn{display:none} main{padding-top:120px}}
+@media(max-width:767.98px){
+  #nav{height:64px}
+  .brand{font-size:20px}
+  .brand svg{width:26px;height:26px}
+  .lg-head{padding:96px 0 40px}
+  h1{font-size:44px}
+  .intro{font-size:17px}
+  .short{border-radius:32px;padding:24px 16px 20px}
+  .msg{font-size:15px}
+  h2{font-size:24px}
+  .lg-sec p,.lg-sec li{font-size:16px}
+  .foot-cols{grid-template-columns:1fr 1fr;gap:28px 16px}
+  .foot-meta{margin-top:32px;gap:12px 20px}
+  .foot-mark{font-size:30vw}
+  .foot-ball{width:70vw;right:-18%;bottom:-24%}
+}
+/* printed: the text alone */
+@media print{
+  nav,.short,.toc,.toc-m,footer{display:none}
+  body,.lg-head{background:#fff}
+  .lg-head{padding:0 0 24px}
+  .lg-head .wrap,.lg-body .wrap{display:block}
+  .lg-body{padding:0}
+  .say{background:none;color:inherit;padding:0;font-weight:600}
+}
 </style>
 <!-- Umami Cloud analytics: cookieless page views, referrers, devices, UTM campaigns, and the
      sign-up funnel events index.html fires (signup-open/-step/-submit/-imessage/-sms). Nothing
@@ -88,18 +155,83 @@ html.dark .mode-btn .ico-sun{display:block}
 <script defer src="https://cloud.umami.is/script.js" data-website-id="ddb5f65b-1a10-4c50-a155-46ba8095639f"></script>
 </head>
 <body>
-<nav>
-  <a href="index.html" class="brand" aria-label="cued home"><img class="logo-light" src="images/cued-logo.svg" alt=""><img class="logo-dark" src="images/cued-logo-reversed.svg" alt=""><span>cued</span></a>
-  <a href="index.html" class="nav-cta">get started</a>
+<nav id="nav">
+  <a href="index.html" class="brand" aria-label="cued home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="63" cy="61" r="8.6" fill="#fff"/></svg>
+    <span>cued</span>
+  </a>
+  <a href="index.html" class="nav-home">home</a>
 </nav>
 
 <main>
-<p class="eyebrow">Legal</p>
-<h1>Privacy Policy</h1>
-<p class="updated">Last updated: November 12, 2026</p>
-<p class="intro">Cued ("we," "our," or "us") operates an AI-powered fitness coaching service delivered over text messages (iMessage or SMS). This Privacy Policy explains how we collect, use, and protect your information when you use our service.</p>
+<header class="lg-head">
+  <div class="wrap">
+    <div>
+      <p class="kicker">legal · <a href="terms.html">terms of service</a></p>
+      <h1>Privacy policy</h1>
+      <p class="updated">Last updated: November 12, 2026</p>
+      <p class="intro">Cued ("we," "our," or "us") operates an AI-powered fitness coaching service delivered over text messages (iMessage or SMS). This Privacy Policy explains how we collect, use, and protect your information when you use our service.</p>
+    </div>
+    <aside class="short" aria-label="the short version">
+      <div class="sh-head">
+        <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+        <div><div class="sh-name">cued</div><div class="sh-status">keeping this between us…</div></div>
+      </div>
+      <p class="sh-cap">the short version</p>
+      <div class="thread">
+          <div class="msg coach">only used to coach you. never sold, never used for ads.</div>
+          <div class="msg coach">calendar, canvas and google health only if you connect them, and google disconnects with one text.</div>
+          <div class="msg coach">the website’s analytics use no cookies and never get what you type.</div>
+          <div class="msg coach">reply <span class="say">STOP</span> and the texts stop. ask to delete your data and it’s deleted within 30 days.</div>
+      </div>
+      <p class="sh-foot">the full text below is what counts.</p>
+    </aside>
+  </div>
+</header>
 
-<h2>Information We Collect</h2>
+<div class="lg-body">
+  <div class="wrap">
+    <nav class="toc" aria-label="on this page">
+      <p class="toc-h">on this page</p>
+      <ol>
+        <li><a href="#information-we-collect">Information we collect</a></li>
+        <li><a href="#google-user-data">Google user data</a></li>
+        <li><a href="#how-we-use-your-information">How we use your information</a></li>
+        <li><a href="#sms-messaging">SMS messaging</a></li>
+        <li><a href="#data-sharing">Data sharing</a></li>
+        <li><a href="#website-analytics">Website analytics</a></li>
+        <li><a href="#data-retention">Data retention</a></li>
+        <li><a href="#data-security">Data security</a></li>
+        <li><a href="#your-rights">Your rights</a></li>
+        <li><a href="#children-s-privacy">Children's privacy</a></li>
+        <li><a href="#not-medical-advice">Not medical advice</a></li>
+        <li><a href="#changes-to-this-policy">Changes to this policy</a></li>
+        <li><a href="#contact-us">Contact us</a></li>
+      </ol>
+      <p class="toc-other"><a href="terms.html">terms of service &rarr;</a></p>
+    </nav>
+    <div class="lg-text">
+      <details class="toc-m">
+        <summary>jump to a section</summary>
+        <ol>
+        <li><a href="#information-we-collect">Information we collect</a></li>
+        <li><a href="#google-user-data">Google user data</a></li>
+        <li><a href="#how-we-use-your-information">How we use your information</a></li>
+        <li><a href="#sms-messaging">SMS messaging</a></li>
+        <li><a href="#data-sharing">Data sharing</a></li>
+        <li><a href="#website-analytics">Website analytics</a></li>
+        <li><a href="#data-retention">Data retention</a></li>
+        <li><a href="#data-security">Data security</a></li>
+        <li><a href="#your-rights">Your rights</a></li>
+        <li><a href="#children-s-privacy">Children's privacy</a></li>
+        <li><a href="#not-medical-advice">Not medical advice</a></li>
+        <li><a href="#changes-to-this-policy">Changes to this policy</a></li>
+        <li><a href="#contact-us">Contact us</a></li>
+        </ol>
+      </details>
+
+<section class="lg-sec" id="information-we-collect">
+<h2>Information we collect</h2>
 <p>When you sign up for Cued, we collect the following information:</p>
 <ul>
 <li><strong>Account information:</strong> name, phone number, age, gender</li>
@@ -109,8 +241,10 @@ html.dark .mode-btn .ico-sun{display:block}
 <li><strong>Wearable data:</strong> if you choose to connect a wearable device (Apple Watch, Oura, Garmin, Whoop, Fitbit or Pixel Watch via Google Health), we may receive health and fitness data including heart rate, HRV, sleep duration, sleep stages, and activity metrics</li>
 <li><strong>Calendar data:</strong> if you choose to connect Google Calendar or a bCourses/Canvas calendar feed, we receive your upcoming events (titles, start and end times, and whether an event is all-day) so your coach can plan workouts and check-ins around your schedule</li>
 </ul>
+</section>
 
-<h2>Google User Data</h2>
+<section class="lg-sec" id="google-user-data">
+<h2>Google user data</h2>
 <p>If you connect your Google account, Cued accesses Google user data only through Google APIs you explicitly authorize, and only for the features described here. You can disconnect at any time by texting your coach or from your Google Account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 <ul>
 <li><strong>Google Calendar</strong> (read access to your calendar list and events; event creation only if you ask your coach to add a block): we read your upcoming events for the next 60 days to plan workouts, meal timing, and check-ins around your classes, deadlines, and commitments, and to avoid texting you during events. If you ask your coach to put a workout on your calendar, we create that single event on your primary calendar. We never modify or delete events you created.</li>
@@ -119,8 +253,10 @@ html.dark .mode-btn .ico-sun{display:block}
 <p><strong>How we store it.</strong> OAuth tokens are stored encrypted and are never shown to the AI model. Calendar events and daily health summaries are stored on our servers for as long as your connection is active; events older than the planning window and all Google-derived data are deleted within 30 days of disconnecting or deleting your account.</p>
 <p><strong>How we share it.</strong> Google user data is processed by Anthropic solely to generate your coach's responses and by our hosting provider solely to run the service. We do not sell it, use it for advertising, or transfer it to data brokers.</p>
 <p><strong>Limited Use.</strong> Cued's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes">Google API Services User Data Policy</a>, including the Limited Use requirements. Specifically: we use Google user data only to provide and improve the user-facing coaching features described above; we do not transfer it except as needed to provide those features, for security purposes, or to comply with applicable law; humans do not read it except with your explicit consent, for security purposes, or to comply with applicable law; and we do not use it for advertising, credit assessment, or lending.</p>
+</section>
 
-<h2>How We Use Your Information</h2>
+<section class="lg-sec" id="how-we-use-your-information">
+<h2>How we use your information</h2>
 <p>We use your information to:</p>
 <ul>
 <li>Provide personalized workout plans, meal suggestions, and coaching check-ins via SMS</li>
@@ -129,30 +265,42 @@ html.dark .mode-btn .ico-sun{display:block}
 <li>Communicate with you about your account and our service</li>
 <li>Comply with legal obligations</li>
 </ul>
+</section>
 
-<h2>SMS Messaging</h2>
+<section class="lg-sec" id="sms-messaging">
+<h2>SMS messaging</h2>
 <p>By signing up for Cued, you consent to receive recurring SMS messages from us at the phone number you provided. Message frequency varies but is typically 5-8 messages per day. Message and data rates may apply depending on your mobile carrier and plan.</p>
-<p>You can opt out of SMS messages at any time by replying <strong>STOP</strong> to any message. After opting out, you will receive a confirmation message and no further SMS coaching messages will be sent. To resume service, reply <strong>START</strong> or contact us.</p>
-<p>For help, reply <strong>HELP</strong> to any message or contact us at the email below.</p>
+<p>You can opt out of SMS messages at any time by replying <span class="say">STOP</span> to any message. After opting out, you will receive a confirmation message and no further SMS coaching messages will be sent. To resume service, reply <span class="say">START</span> or contact us.</p>
+<p>For help, reply <span class="say">HELP</span> to any message or contact us at the email below.</p>
+</section>
 
-<h2>Data Sharing</h2>
+<section class="lg-sec" id="data-sharing">
+<h2>Data sharing</h2>
 <p>We do not sell your personal information. We do not share your personal information with third parties for their marketing purposes. We may share limited data with:</p>
 <ul>
 <li><strong>Service providers:</strong> Twilio and Photon (message delivery), Anthropic (AI processing), Railway (hosting), and Umami (website analytics, see below), solely to operate the service</li>
 <li><strong>Legal requirements:</strong> if required by law, court order, or government request</li>
 <li><strong>Safety:</strong> if we believe disclosure is necessary to protect the safety of any person</li>
 </ul>
+</section>
 
-<h2>Website Analytics</h2>
+<section class="lg-sec" id="website-analytics">
+<h2>Website analytics</h2>
 <p>Our website (cued.fit) uses Umami, a privacy-focused analytics service, to count page views and visits and to see which parts of the sign-up are completed. It is cookieless: it sets no cookies, stores nothing in your browser, and does not fingerprint you. We see aggregate counts by page, referring site, country, device type, and browser, plus which sign-up step was reached, which button opened the sign-up, and, if you arrived through a flyer or shared link, the short label on that link (for example “flyer”). We never send what you type into the sign-up, your name, phone number, or any other personal information to the analytics service, and none of it is tied to your Cued account or your messages.</p>
+</section>
 
-<h2>Data Retention</h2>
+<section class="lg-sec" id="data-retention">
+<h2>Data retention</h2>
 <p>We retain your account and conversation data for as long as your account is active. If you cancel your account or request deletion, we will delete your personal data within 30 days. Some data may be retained in anonymized form for service improvement.</p>
+</section>
 
-<h2>Data Security</h2>
+<section class="lg-sec" id="data-security">
+<h2>Data security</h2>
 <p>We use industry-standard security measures to protect your information, including encryption in transit and at rest. However, no method of electronic transmission or storage is 100% secure, and we cannot guarantee absolute security.</p>
+</section>
 
-<h2>Your Rights</h2>
+<section class="lg-sec" id="your-rights">
+<h2>Your rights</h2>
 <p>You have the right to:</p>
 <ul>
 <li>Access the personal data we hold about you</li>
@@ -161,45 +309,78 @@ html.dark .mode-btn .ico-sun{display:block}
 <li>Opt out of SMS messaging at any time</li>
 </ul>
 <p>To exercise any of these rights, contact us at the email below.</p>
+</section>
 
-<h2>Children's Privacy</h2>
+<section class="lg-sec" id="children-s-privacy">
+<h2>Children's privacy</h2>
 <p>Cued is not intended for individuals under 16 years of age. We do not knowingly collect personal information from children under 16. If we learn that we have collected information from a child under 16, we will delete it promptly.</p>
+</section>
 
-<h2>Not Medical Advice</h2>
+<section class="lg-sec" id="not-medical-advice">
+<h2>Not medical advice</h2>
 <p>Cued provides fitness and nutrition coaching for informational purposes only. Our service is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider before starting any exercise or nutrition program, especially if you have pre-existing health conditions, injuries, or are pregnant.</p>
+</section>
 
-<h2>Changes to This Policy</h2>
+<section class="lg-sec" id="changes-to-this-policy">
+<h2>Changes to this policy</h2>
 <p>We may update this Privacy Policy from time to time. If we make material changes, we will notify you via SMS or by posting the updated policy on our website. Your continued use of the service after changes are posted constitutes acceptance of the updated policy.</p>
+</section>
 
-<h2>Contact Us</h2>
+<section class="lg-sec" id="contact-us">
+<h2>Contact us</h2>
 <p>If you have questions about this Privacy Policy or your data, contact us at:</p>
 <p><a href="mailto:hello@cued.fit">hello@cued.fit</a></p>
+</section>
+    </div>
+  </div>
+</div>
 </main>
 
 <footer>
-  <div>
-    <a href="index.html">Home</a>
-    <a href="privacy.html">Privacy</a>
-    <a href="terms.html">Terms</a>
-    <a href="mailto:hello@cued.fit">Contact</a>
+  <div class="foot">
+    <div class="foot-cols">
+      <div class="foot-col">
+        <div class="foot-h">[product]</div>
+        <a href="index.html#proof">what i do</a>
+        <a href="index.html#apps">works with</a>
+        <a href="index.html#faq">faq</a>
+      </div>
+      <div class="foot-col">
+        <div class="foot-h">[legal]</div>
+        <a href="privacy.html">privacy</a>
+        <a href="terms.html">terms</a>
+      </div>
+      <div class="foot-col">
+        <div class="foot-h">[connect]</div>
+        <a href="https://instagram.com/cued.fit" target="_blank" rel="noopener">instagram</a>
+        <a href="mailto:hello@cued.fit">email</a>
+      </div>
+    </div>
+    <div class="foot-meta"><span>cued</span><span>&copy; 2026</span><span>made in berkeley, for everyone</span></div>
   </div>
-  <div class="fmeta">© 2026 Cued. Made in Berkeley, For Berkeley.</div>
+  <div class="foot-mark" aria-hidden="true"><span class="foot-word">cued</span></div>
+  <svg class="foot-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="63" cy="61" r="8.6" fill="var(--cream)"/></svg>
 </footer>
 
-<button type="button" class="mode-btn" id="modeBtn" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode">
-  <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-</button>
 <script>
 (function(){
-  var root=document.documentElement, btn=document.getElementById('modeBtn');
-  function sync(){ btn.setAttribute('aria-checked', root.classList.contains('dark') ? 'true' : 'false'); }
-  btn.addEventListener('click', function(){
-    root.classList.toggle('dark');
-    try{ localStorage.setItem('cued-theme', root.classList.contains('dark') ? 'dark' : 'light'); }catch(e){}
-    sync();
-  });
-  sync();
+  // nav frosts once the page scrolls
+  var nav = document.getElementById('nav');
+  var onScroll = function(){ nav.classList.toggle('scrolled', window.scrollY > 8); };
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+  // the contents mark the section being read
+  var links = {};
+  document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  var cur = null;
+  var mark = function(id){ if (id === cur || !links[id]) return; if (cur) links[cur].removeAttribute('aria-current'); links[id].setAttribute('aria-current', 'true'); cur = id; };
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting) mark(e.target.id); });
+    }, {rootMargin: '-20% 0px -70% 0px'});
+    document.querySelectorAll('.lg-sec').forEach(function(s){ io.observe(s); });
+  }
+  // a jump from the phone contents folds it back up
+  document.querySelectorAll('.toc-m a').forEach(function(a){ a.addEventListener('click', function(){ a.closest('details').open = false; }); });
 })();
 </script>
 </body>

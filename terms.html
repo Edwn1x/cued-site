@@ -3,84 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Terms of Service — Cued</title>
+<title>Terms of Service · Cued</title>
 <meta name="description" content="The terms that govern your use of Cued, the AI fitness coach that lives in your texts.">
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Inter:wght@400;500&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
-<script>try{if(localStorage.getItem('cued-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Legal pages share the homepage's tokens: flat white page, iMessage blue,
-   Hedvig serif for headings, Inter for text, Outfit for the wordmark. Dark
-   mode = html.dark, persisted under the same 'cued-theme' key. */
+/* The legal pages in the home page's system (2026-12-16, an Unslop pass): cream paper, Hedvig
+   headings, Outfit text, the brand blue, the home page's nav and footer. privacy.html and
+   terms.html share this sheet word for word; the legal TEXT is untouched. One moment: "the short
+   version", a few texts from cued, each one a promise the section below makes. One signature:
+   anything you can text cued (STOP, START, HELP) is set as a small blue bubble (.say). No dark mode
+   (the home page dropped it 2026-11-14; a saved cued-theme is ignored here too). */
 :root{
   color-scheme:light;
-  --blue:#007AFF;--blue-deep:#0062CC;--blue-soft:#E5F1FF;
-  --gray:#E9E9EB;--gray-ink:#000000;
-  --bg:#FFFFFF;--ink:#0A1628;--ink-2:#4A5A6E;--ink-3:#8A95A5;
-  --line:#E5EAF2;--fill:#F2F3F5;
-  --f-header:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
-  --f-msg:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --f-brand:'Outfit', -apple-system, sans-serif;
+  --blue:#006EFD;--blue-hover:#0052BD;--blue-text:#0063E3;
+  --black:#0B0B0C;--ink:var(--black);--gray-text:#5A5A60;--ink-3:#5F5F66;
+  --cream:#F5EAE0;--cream-2:#FBF6F1;--line:#E8DCCF;--card:#FFFFFF;
+  --slab-1:#E6D6C5;--slab-2:#EDE1D4;
+  --f-head:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
+  --f-ui:'Outfit', -apple-system, sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
+  --pad:24px;--wrap:1200px;
 }
-html.dark{
-  color-scheme:dark;
-  --blue:#0A84FF;--blue-deep:#3395FF;--blue-soft:#123A63;
-  --gray:#3B3B3D;--gray-ink:#FFFFFF;
-  --bg:#000000;--ink:#F5F5F7;--ink-2:#A8B3C2;--ink-3:#6E7A8A;
-  --line:#26262A;--fill:#1C1C1E;
-}
+@media(min-width:1024px){:root{--pad:64px}}
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:var(--f-msg);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-a{color:var(--blue);text-decoration:none}
-a:hover{color:var(--blue-deep)}
-a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-family:var(--f-ui);font-weight:400;background:var(--cream-2);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--blue-text);text-decoration:none}
+a:hover{color:var(--blue-hover)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
 
-nav{
-  position:fixed;top:0;left:0;right:0;z-index:50;
-  display:flex;justify-content:space-between;align-items:center;
-  padding:20px clamp(32px,5vw,84px);background:var(--bg);
+/* nav: the home page's, at rest on the cream band, frosted once scrolled */
+#nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;height:72px;padding:0 var(--pad);border-bottom:1px solid transparent;transition:background .25s,border-color .25s}
+#nav.scrolled{background:color-mix(in srgb,var(--cream-2) 70%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:9px;font-size:22px;color:var(--blue);letter-spacing:-.2px}
+.brand:hover{color:var(--blue)}
+.brand svg{display:block;width:28px;height:28px}
+.nav-home{font-size:16px;color:var(--ink)}
+.nav-home:hover{color:var(--blue)}
+
+/* header: kicker, title, date, intro; the short version beside it (below it on phones) */
+.lg-head{background:var(--cream);padding:136px 0 64px}
+.lg-head .wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:center}
+.kicker{font-size:16px;color:var(--gray-text)}
+.kicker a{color:var(--gray-text)}
+.kicker a:hover{color:var(--blue)}
+h1{font-family:var(--f-head);font-weight:400;font-size:clamp(44px,5.6vw,72px);line-height:1.04;letter-spacing:-.01em;margin-top:12px}
+.updated{margin-top:16px;font-size:16px;color:var(--ink-3)}
+.intro{margin-top:28px;max-width:34em;font-size:clamp(18px,1.5vw,20px);line-height:1.6;color:var(--gray-text)}
+
+/* the short version: the conversations' ghost phone, cut short */
+.short{position:relative;isolation:isolate;padding:28px 20px 24px;border-radius:40px}
+.short::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,var(--slab-1),var(--slab-2) 42%)}
+.sh-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.sh-head img{width:44px;height:44px;border-radius:50%;display:block}
+.sh-name{font-size:16px;font-weight:500}
+.sh-status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray-text)}
+.sh-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.sh-cap{text-align:center;font-size:12px;color:var(--ink-3);margin-bottom:12px}
+.short .thread{display:flex;flex-direction:column;gap:8px}
+.msg{align-self:flex-start;max-width:92%;padding:10px 14px;border-radius:20px;background:var(--card);font-size:15.5px;line-height:1.4;color:var(--ink)}
+.sh-foot{margin-top:16px;font-size:13px;line-height:1.45;color:var(--gray-text);text-align:center}
+
+/* things you can text cued: a small reader bubble, the page's one signature */
+.say{display:inline-block;padding:0 .55em;border-radius:.8em;background:var(--blue);color:#fff;font-weight:500;font-size:.88em;line-height:1.55;letter-spacing:.02em;vertical-align:.05em;white-space:nowrap}
+
+/* body: contents on the left (sticky), the text on the right */
+.lg-body{padding:72px 0 120px}
+.lg-body .wrap{display:grid;grid-template-columns:232px minmax(0,680px);gap:80px;justify-content:start}
+.toc{position:sticky;top:104px;align-self:start;max-height:calc(100vh - 128px);overflow:auto}
+.toc-h{font-size:15px;color:var(--ink-3);margin-bottom:12px}
+.toc ol{list-style:none;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 16px;margin-left:-1px;border-left:1px solid transparent;font-size:15px;line-height:1.35;color:var(--gray-text);transition:color .15s,border-color .15s}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current="true"]{color:var(--ink);border-left-color:var(--blue)}
+.toc-other{margin-top:24px;font-size:15px}
+.toc-m{display:none}
+
+.lg-sec{padding:40px 0 8px;border-top:1px solid var(--line)}
+section.lg-sec:first-of-type{border-top:0;padding-top:0}
+h2{font-family:var(--f-head);font-weight:400;font-size:28px;line-height:1.2;margin-bottom:16px}
+.lg-sec p{font-size:17px;line-height:1.7;color:var(--gray-text);margin-bottom:16px}
+.lg-sec strong{color:var(--ink);font-weight:500}
+.lg-sec ul{list-style:none;margin:0 0 20px}
+.lg-sec li{position:relative;padding:4px 0 4px 24px;font-size:17px;line-height:1.65;color:var(--gray-text)}
+.lg-sec li::before{content:'\2013';position:absolute;left:2px;top:4px;color:var(--ink-3)}
+.lg-sec a{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue-text) 35%,transparent);text-underline-offset:3px}
+
+/* footer: the home page's */
+footer{position:relative;overflow:hidden;isolation:isolate;background:var(--cream);border-top:1px solid var(--line);padding:88px var(--pad) 80px;font-size:16px;color:var(--gray-text)}
+.foot{position:relative;z-index:1;max-width:var(--wrap);margin:0 auto}
+.foot-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.foot-col{display:flex;flex-direction:column;gap:12px}
+.foot-h{font-size:15px;color:var(--ink-3);margin-bottom:4px}
+.foot-col a{color:var(--ink);width:max-content}
+.foot a:hover{color:var(--blue)}
+.foot-meta{display:flex;flex-wrap:wrap;gap:24px;margin-top:40px;font-size:15px}
+.foot-mark{position:absolute;left:0;bottom:-.06em;z-index:0;line-height:0;pointer-events:none;font-size:clamp(96px,24vw,360px)}
+.foot-word{display:block;font-weight:700;font-size:1em;line-height:.78;letter-spacing:-.03em;color:var(--blue);opacity:.07}
+.foot-ball{position:absolute;right:-6%;bottom:-38%;width:min(44vw,620px);height:auto;color:var(--blue);opacity:.07;pointer-events:none;z-index:0}
+
+@media(max-width:1023.98px){
+  .lg-head{padding:112px 0 48px}
+  .lg-head .wrap{grid-template-columns:1fr;gap:40px}
+  .short{max-width:440px}
+  .lg-body{padding:40px 0 88px}
+  .lg-body .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .toc{display:none}
+  .toc-m{display:block;margin-bottom:40px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+  .toc-m summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font-size:16px}
+  .toc-m summary::-webkit-details-marker{display:none}
+  .toc-m summary::after{content:'+';font-size:22px;line-height:1;color:var(--ink-3)}
+  .toc-m[open] summary::after{content:'\2013'}
+  .toc-m ol{list-style:none;padding:0 20px 12px}
+  .toc-m a{display:block;padding:10px 0;border-top:1px solid var(--line);font-size:16px;color:var(--gray-text)}
 }
-.brand{display:flex;align-items:center;gap:9px;font-family:var(--f-brand);font-size:22px;font-weight:400;letter-spacing:-.2px;color:var(--blue)}
-.brand img{display:block;width:28px;height:28px}
-.brand .logo-dark{display:none}
-html.dark .brand .logo-light{display:none}
-html.dark .brand .logo-dark{display:block}
-.nav-cta{font-family:var(--f-msg);font-size:15px;font-weight:500;color:var(--ink);padding:6px 2px}
-.nav-cta:hover{color:var(--blue)}
-
-main{max-width:720px;margin:0 auto;padding:148px 24px 96px}
-.eyebrow{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:.02em;margin-bottom:14px}
-h1{font-family:var(--f-header);font-weight:400;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-.updated{font-size:14px;color:var(--ink-3);margin:14px 0 56px}
-.intro{font-size:17px;line-height:1.7;color:var(--ink-2);margin-bottom:8px}
-h2{font-family:var(--f-header);font-weight:400;font-size:1.5rem;letter-spacing:-.01em;line-height:1.2;color:var(--ink);margin:0 0 14px;padding-top:40px;border-top:1px solid var(--line)}
-h2 + h2{border-top:none;padding-top:0}
-section{margin-top:40px}
-p{font-size:16px;line-height:1.7;color:var(--ink-2);margin-bottom:14px}
-p strong,li strong{color:var(--ink);font-weight:500}
-ul{margin:0 0 16px 0;padding:0;list-style:none}
-li{font-size:16px;line-height:1.7;color:var(--ink-2);padding:3px 0 3px 22px;position:relative}
-li::before{content:'';position:absolute;left:4px;top:.78em;width:6px;height:6px;border-radius:50%;background:var(--blue)}
-.note{background:var(--fill);border-radius:16px;padding:16px 18px;margin:8px 0 18px}
-.note p{margin:0;color:var(--ink)}
-footer{padding:28px 20px 32px;text-align:center;font-size:13px;color:var(--ink-3);border-top:1px solid var(--line);margin-top:40px}
-footer a{margin:0 10px;color:var(--ink-2)}
-footer a:hover{color:var(--ink)}
-footer .fmeta{margin-top:10px}
-
-.mode-btn{position:fixed;right:28px;bottom:28px;z-index:45;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gray);color:var(--ink);border:none;cursor:pointer;padding:0;transition:background .25s ease,color .2s ease}
-.mode-btn:hover{color:var(--blue)}
-.mode-btn svg{display:block;width:18px;height:18px;transition:transform .35s var(--ease)}
-.mode-btn:hover svg{transform:rotate(20deg)}
-.mode-btn .ico-sun{display:none}
-html.dark .mode-btn .ico-moon{display:none}
-html.dark .mode-btn .ico-sun{display:block}
-@media(max-width:767.98px){.mode-btn{display:none} main{padding-top:120px}}
+@media(max-width:767.98px){
+  #nav{height:64px}
+  .brand{font-size:20px}
+  .brand svg{width:26px;height:26px}
+  .lg-head{padding:96px 0 40px}
+  h1{font-size:44px}
+  .intro{font-size:17px}
+  .short{border-radius:32px;padding:24px 16px 20px}
+  .msg{font-size:15px}
+  h2{font-size:24px}
+  .lg-sec p,.lg-sec li{font-size:16px}
+  .foot-cols{grid-template-columns:1fr 1fr;gap:28px 16px}
+  .foot-meta{margin-top:32px;gap:12px 20px}
+  .foot-mark{font-size:30vw}
+  .foot-ball{width:70vw;right:-18%;bottom:-24%}
+}
+/* printed: the text alone */
+@media print{
+  nav,.short,.toc,.toc-m,footer{display:none}
+  body,.lg-head{background:#fff}
+  .lg-head{padding:0 0 24px}
+  .lg-head .wrap,.lg-body .wrap{display:block}
+  .lg-body{padding:0}
+  .say{background:none;color:inherit;padding:0;font-weight:600}
+}
 </style>
 <!-- Umami Cloud analytics: cookieless page views, referrers, devices, UTM campaigns, and the
      sign-up funnel events index.html fires (signup-open/-step/-submit/-imessage/-sms). Nothing
@@ -88,42 +155,125 @@ html.dark .mode-btn .ico-sun{display:block}
 <script defer src="https://cloud.umami.is/script.js" data-website-id="ddb5f65b-1a10-4c50-a155-46ba8095639f"></script>
 </head>
 <body>
-<nav>
-  <a href="index.html" class="brand" aria-label="cued home"><img class="logo-light" src="images/cued-logo.svg" alt=""><img class="logo-dark" src="images/cued-logo-reversed.svg" alt=""><span>cued</span></a>
-  <a href="index.html" class="nav-cta">get started</a>
+<nav id="nav">
+  <a href="index.html" class="brand" aria-label="cued home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="63" cy="61" r="8.6" fill="#fff"/></svg>
+    <span>cued</span>
+  </a>
+  <a href="index.html" class="nav-home">home</a>
 </nav>
 
 <main>
-<p class="eyebrow">Legal</p>
-<h1>Terms of Service</h1>
-<p class="updated">Last updated: October 2, 2026</p>
-<p class="intro">These Terms of Service ("Terms") govern your use of Cued, an AI-powered fitness coaching service delivered over text messages (iMessage or SMS), operated by Cued ("we," "our," or "us"). By signing up for or using our service, you agree to these Terms.</p>
+<header class="lg-head">
+  <div class="wrap">
+    <div>
+      <p class="kicker">legal · <a href="privacy.html">privacy policy</a></p>
+      <h1>Terms of service</h1>
+      <p class="updated">Last updated: October 2, 2026</p>
+      <p class="intro">These Terms of Service ("Terms") govern your use of Cued, an AI-powered fitness coaching service delivered over text messages (iMessage or SMS), operated by Cued ("we," "our," or "us"). By signing up for or using our service, you agree to these Terms.</p>
+    </div>
+    <aside class="short" aria-label="the short version">
+      <div class="sh-head">
+        <picture><source srcset="assets/mascot/v2/cued-face-256.webp" type="image/webp"><img src="assets/mascot/v2/cued-face-256.png" alt="" width="44" height="44"></picture>
+        <div><div class="sh-name">cued</div><div class="sh-status">reading the fine print…</div></div>
+      </div>
+      <p class="sh-cap">the short version</p>
+      <div class="thread">
+          <div class="msg coach">you need to be 16 or older.</div>
+          <div class="msg coach">free during the beta. if that ever changes, you hear it from me by text at least 14 days before.</div>
+          <div class="msg coach">reply <span class="say">STOP</span> any time to cancel.</div>
+          <div class="msg coach">i’m a coach, not a doctor. check with one before something new, and stop anything that hurts.</div>
+      </div>
+      <p class="sh-foot">the full text below is what counts.</p>
+    </aside>
+  </div>
+</header>
 
-<h2>1. The Service</h2>
+<div class="lg-body">
+  <div class="wrap">
+    <nav class="toc" aria-label="on this page">
+      <p class="toc-h">on this page</p>
+      <ol>
+        <li><a href="#the-service">1. The service</a></li>
+        <li><a href="#eligibility">2. Eligibility</a></li>
+        <li><a href="#account-and-registration">3. Account and registration</a></li>
+        <li><a href="#sms-messaging-consent">4. SMS messaging consent</a></li>
+        <li><a href="#beta-access-and-pricing">5. Beta access and pricing</a></li>
+        <li><a href="#cancellation">6. Cancellation</a></li>
+        <li><a href="#not-medical-advice-important-disclaimer">7. Not medical advice: important disclaimer</a></li>
+        <li><a href="#acceptable-use">8. Acceptable use</a></li>
+        <li><a href="#intellectual-property">9. Intellectual property</a></li>
+        <li><a href="#service-availability">10. Service availability</a></li>
+        <li><a href="#ai-limitations">11. AI limitations</a></li>
+        <li><a href="#limitation-of-liability">12. Limitation of liability</a></li>
+        <li><a href="#indemnification">13. Indemnification</a></li>
+        <li><a href="#changes-to-terms">14. Changes to terms</a></li>
+        <li><a href="#governing-law">15. Governing law</a></li>
+        <li><a href="#contact">16. Contact</a></li>
+      </ol>
+      <p class="toc-other"><a href="privacy.html">privacy policy &rarr;</a></p>
+    </nav>
+    <div class="lg-text">
+      <details class="toc-m">
+        <summary>jump to a section</summary>
+        <ol>
+        <li><a href="#the-service">1. The service</a></li>
+        <li><a href="#eligibility">2. Eligibility</a></li>
+        <li><a href="#account-and-registration">3. Account and registration</a></li>
+        <li><a href="#sms-messaging-consent">4. SMS messaging consent</a></li>
+        <li><a href="#beta-access-and-pricing">5. Beta access and pricing</a></li>
+        <li><a href="#cancellation">6. Cancellation</a></li>
+        <li><a href="#not-medical-advice-important-disclaimer">7. Not medical advice: important disclaimer</a></li>
+        <li><a href="#acceptable-use">8. Acceptable use</a></li>
+        <li><a href="#intellectual-property">9. Intellectual property</a></li>
+        <li><a href="#service-availability">10. Service availability</a></li>
+        <li><a href="#ai-limitations">11. AI limitations</a></li>
+        <li><a href="#limitation-of-liability">12. Limitation of liability</a></li>
+        <li><a href="#indemnification">13. Indemnification</a></li>
+        <li><a href="#changes-to-terms">14. Changes to terms</a></li>
+        <li><a href="#governing-law">15. Governing law</a></li>
+        <li><a href="#contact">16. Contact</a></li>
+        </ol>
+      </details>
+
+<section class="lg-sec" id="the-service">
+<h2>1. The service</h2>
 <p>Cued provides AI-generated fitness coaching over text messages (iMessage or SMS), including personalized workout plans, meal suggestions, recovery check-ins, and progress tracking. The service is designed for adults seeking general fitness guidance.</p>
+</section>
 
+<section class="lg-sec" id="eligibility">
 <h2>2. Eligibility</h2>
 <p>You must be at least 16 years old to use Cued. By signing up, you represent that you are at least 16 years of age and that all information you provide is accurate and complete.</p>
+</section>
 
-<h2>3. Account and Registration</h2>
+<section class="lg-sec" id="account-and-registration">
+<h2>3. Account and registration</h2>
 <p>To use Cued, you must provide a valid phone number and complete sign-up on our website. You are responsible for maintaining the accuracy of your account information. One account per phone number. You may not share your account or allow others to receive coaching through your phone number.</p>
+</section>
 
-<h2>4. SMS Messaging Consent</h2>
+<section class="lg-sec" id="sms-messaging-consent">
+<h2>4. SMS messaging consent</h2>
 <p>By signing up, you expressly consent to receive recurring automated text messages (iMessage or SMS) from Cued at the phone number you provide. This includes:</p>
 <ul>
 <li>Daily coaching messages (workout plans, meal suggestions, check-ins)</li>
 <li>Responses to your messages</li>
 <li>Service announcements and account notifications</li>
 </ul>
-<p>Message frequency is approximately 5-8 messages per day. Message and data rates may apply. You can opt out at any time by replying <strong style="color:#fff;background:#2A2A30;padding:1px 6px;border-radius:4px;font-size:1.05em;letter-spacing:.5px">STOP</strong>. Reply <strong style="color:#fff;background:#2A2A30;padding:1px 6px;border-radius:4px;font-size:1.05em;letter-spacing:.5px">HELP</strong> for assistance.</p>
+<p>Message frequency is approximately 5-8 messages per day. Message and data rates may apply. You can opt out at any time by replying <span class="say">STOP</span>. Reply <span class="say">HELP</span> for assistance.</p>
+</section>
 
-<h2>5. Beta Access and Pricing</h2>
+<section class="lg-sec" id="beta-access-and-pricing">
+<h2>5. Beta access and pricing</h2>
 <p>Cued is currently free during its beta period. No credit card is required to sign up. We may introduce paid plans in the future, and existing beta users will be notified via SMS at least 14 days before any pricing takes effect. You may opt out at any time before charges begin.</p>
+</section>
 
+<section class="lg-sec" id="cancellation">
 <h2>6. Cancellation</h2>
-<p>You may cancel your subscription at any time by replying <strong style="color:#fff;background:#2A2A30;padding:1px 6px;border-radius:4px;font-size:1.05em;letter-spacing:.5px">STOP</strong> to any coaching message or by contacting us. Cancellation takes effect immediately and no further coaching messages will be sent. No refunds will be issued for the current billing period.</p>
+<p>You may cancel your subscription at any time by replying <span class="say">STOP</span> to any coaching message or by contacting us. Cancellation takes effect immediately and no further coaching messages will be sent. No refunds will be issued for the current billing period.</p>
+</section>
 
-<h2>7. Not Medical Advice — Important Disclaimer</h2>
+<section class="lg-sec" id="not-medical-advice-important-disclaimer">
+<h2>7. Not medical advice: important disclaimer</h2>
 <p><strong>Cued is not a medical service.</strong> Our AI coaching provides general fitness and nutrition information for educational and informational purposes only. It is not intended to be, and should not be used as, a substitute for professional medical advice, diagnosis, or treatment.</p>
 <p>You should consult a physician or qualified healthcare provider before beginning any exercise program, nutrition plan, or making changes to your existing routine. This is especially important if you:</p>
 <ul>
@@ -134,8 +284,10 @@ html.dark .mode-btn .ico-sun{display:block}
 <li>Have an eating disorder or history of disordered eating</li>
 </ul>
 <p><strong>You exercise and follow nutrition suggestions at your own risk.</strong> Cued, its founders, employees, and AI systems are not liable for any injury, illness, or adverse health outcome resulting from following coaching suggestions provided through the service.</p>
+</section>
 
-<h2>8. Acceptable Use</h2>
+<section class="lg-sec" id="acceptable-use">
+<h2>8. Acceptable use</h2>
 <p>You agree not to:</p>
 <ul>
 <li>Use the service for any unlawful purpose</li>
@@ -144,58 +296,99 @@ html.dark .mode-btn .ico-sun{display:block}
 <li>Share, resell, or redistribute coaching content to others</li>
 <li>Provide false information during registration</li>
 </ul>
+</section>
 
-<h2>9. Intellectual Property</h2>
+<section class="lg-sec" id="intellectual-property">
+<h2>9. Intellectual property</h2>
 <p>All content generated by Cued's AI coaching system, including workout plans, meal suggestions, and coaching messages, is the property of Cued. You are granted a personal, non-transferable license to use this content for your own fitness purposes. You may not reproduce, distribute, or sell coaching content.</p>
+</section>
 
-<h2>10. Service Availability</h2>
+<section class="lg-sec" id="service-availability">
+<h2>10. Service availability</h2>
 <p>We strive to provide consistent daily coaching but do not guarantee uninterrupted service. The service may be temporarily unavailable due to maintenance, updates, technical issues, or circumstances beyond our control. We are not liable for any disruption in service.</p>
+</section>
 
-<h2>11. AI Limitations</h2>
+<section class="lg-sec" id="ai-limitations">
+<h2>11. AI limitations</h2>
 <p>Cued's coaching is generated by artificial intelligence. While we work to ensure high-quality, safe, and personalized guidance, AI systems can make errors. The AI may occasionally provide suggestions that are not optimal for your specific situation. Always use your own judgment and stop any exercise that causes pain or discomfort. Report any concerns to us immediately.</p>
+</section>
 
-<h2>12. Limitation of Liability</h2>
+<section class="lg-sec" id="limitation-of-liability">
+<h2>12. Limitation of liability</h2>
 <p>To the maximum extent permitted by law, Cued and its founders, employees, agents, and affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to personal injury, loss of data, or loss of profits, arising from your use of the service.</p>
 <p>Our total liability for any claim arising from the service shall not exceed the total amount you have paid to Cued in the 12 months preceding the claim.</p>
+</section>
 
+<section class="lg-sec" id="indemnification">
 <h2>13. Indemnification</h2>
 <p>You agree to indemnify and hold harmless Cued, its founders, employees, and affiliates from any claims, losses, damages, liabilities, and expenses (including legal fees) arising from your use of the service, your violation of these Terms, or your violation of any rights of another person.</p>
+</section>
 
-<h2>14. Changes to Terms</h2>
+<section class="lg-sec" id="changes-to-terms">
+<h2>14. Changes to terms</h2>
 <p>We may update these Terms from time to time. If we make material changes, we will notify you via SMS at least 7 days before the changes take effect. Your continued use of the service after changes are posted constitutes acceptance of the updated Terms.</p>
+</section>
 
-<h2>15. Governing Law</h2>
+<section class="lg-sec" id="governing-law">
+<h2>15. Governing law</h2>
 <p>These Terms are governed by the laws of the State of California, without regard to conflict of law principles. Any disputes arising from these Terms or the service shall be resolved in the courts of Alameda County, California.</p>
+</section>
 
+<section class="lg-sec" id="contact">
 <h2>16. Contact</h2>
 <p>Questions about these Terms? Contact us at:</p>
 <p><a href="mailto:hello@cued.fit">hello@cued.fit</a></p>
+</section>
+    </div>
+  </div>
+</div>
 </main>
 
 <footer>
-  <div>
-    <a href="index.html">Home</a>
-    <a href="privacy.html">Privacy</a>
-    <a href="terms.html">Terms</a>
-    <a href="mailto:hello@cued.fit">Contact</a>
+  <div class="foot">
+    <div class="foot-cols">
+      <div class="foot-col">
+        <div class="foot-h">[product]</div>
+        <a href="index.html#proof">what i do</a>
+        <a href="index.html#apps">works with</a>
+        <a href="index.html#faq">faq</a>
+      </div>
+      <div class="foot-col">
+        <div class="foot-h">[legal]</div>
+        <a href="privacy.html">privacy</a>
+        <a href="terms.html">terms</a>
+      </div>
+      <div class="foot-col">
+        <div class="foot-h">[connect]</div>
+        <a href="https://instagram.com/cued.fit" target="_blank" rel="noopener">instagram</a>
+        <a href="mailto:hello@cued.fit">email</a>
+      </div>
+    </div>
+    <div class="foot-meta"><span>cued</span><span>&copy; 2026</span><span>made in berkeley, for everyone</span></div>
   </div>
-  <div class="fmeta">© 2026 Cued. Made in Berkeley, For Berkeley.</div>
+  <div class="foot-mark" aria-hidden="true"><span class="foot-word">cued</span></div>
+  <svg class="foot-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="63" cy="61" r="8.6" fill="var(--cream)"/></svg>
 </footer>
 
-<button type="button" class="mode-btn" id="modeBtn" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode">
-  <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-</button>
 <script>
 (function(){
-  var root=document.documentElement, btn=document.getElementById('modeBtn');
-  function sync(){ btn.setAttribute('aria-checked', root.classList.contains('dark') ? 'true' : 'false'); }
-  btn.addEventListener('click', function(){
-    root.classList.toggle('dark');
-    try{ localStorage.setItem('cued-theme', root.classList.contains('dark') ? 'dark' : 'light'); }catch(e){}
-    sync();
-  });
-  sync();
+  // nav frosts once the page scrolls
+  var nav = document.getElementById('nav');
+  var onScroll = function(){ nav.classList.toggle('scrolled', window.scrollY > 8); };
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+  // the contents mark the section being read
+  var links = {};
+  document.querySelectorAll('.toc a[href^="#"]').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  var cur = null;
+  var mark = function(id){ if (id === cur || !links[id]) return; if (cur) links[cur].removeAttribute('aria-current'); links[id].setAttribute('aria-current', 'true'); cur = id; };
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting) mark(e.target.id); });
+    }, {rootMargin: '-20% 0px -70% 0px'});
+    document.querySelectorAll('.lg-sec').forEach(function(s){ io.observe(s); });
+  }
+  // a jump from the phone contents folds it back up
+  document.querySelectorAll('.toc-m a').forEach(function(a){ a.addEventListener('click', function(){ a.closest('details').open = false; }); });
 })();
 </script>
 </body>
