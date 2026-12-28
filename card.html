@@ -129,6 +129,36 @@ button{font:inherit}
 .state h2{font-family:var(--f-header);font-weight:400;font-size:26px;color:var(--ink);margin:0 0 8px}
 .doneline{margin-top:22px;padding:16px;border-radius:16px;background:var(--fill);font-size:15px;color:var(--ink-2);line-height:1.5}
 .doneline b{color:var(--ink);font-weight:600}
+/* ── row kinds (2026-12-27): rows that are not weight × reps, for people the backend sends a `kind` for. Every rule
+   below styles a class the card did not have before, so a lifter's card is not restyled by any of it
+   (tests/card_no_change.test.mjs checks that). Colours are the tokens above; nothing here animates. ── */
+/* the goal and the bests, on top: a short gray label and the value, two quiet rows that wrap on a narrow phone */
+.aim{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:2px 0 12px;font-size:14px;line-height:1.4;text-transform:lowercase}
+.aim .k{color:var(--ink-3)}
+.aim .v{color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.aim .bm{display:inline-block}
+.aim .bm b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* the detail under an exercise's name ("20 mm edge") */
+.ex .detail{margin-top:-3px;padding:0 2px 7px;font-size:12px;line-height:1.3;color:var(--ink-3);text-transform:lowercase}
+/* "+ add weight" in a just-reps row's edit panel: quiet text like "+ set", with a full-height place to tap */
+.edit .addw{align-self:flex-start;min-height:44px;margin:-6px 0;padding:0 2px;background:none;border:0;color:var(--ink-3);font-size:14px;cursor:pointer;touch-action:manipulation}
+.edit .addw:active{color:var(--ink)}
+/* a row of a kind this page does not know: its text is not an edit target, the whole row ticks */
+.nums.plain{cursor:pointer}
+/* the hold timer: [ big count ][ start / stop ] sit just left of the tick. 44px and up: a chalky hand is bad at small taps */
+.row .tm{display:inline-flex;align-items:center;gap:12px;margin-left:auto;margin-right:14px}
+.row .tm [hidden]{display:none}
+.row.editing .tm{margin-top:4px}
+.clock{font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.clock.rest{font-size:15px;font-weight:400;color:var(--ink-2)}
+.tbtn{min-width:72px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--fill);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.tbtn:active{background:var(--line)}
+/* "a set is:" in the + exercise and swap forms */
+.kinds{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kinds .kl{font-size:12px;color:var(--ink-3);margin-right:2px}
+.kinds .kind{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink-2);font-size:14px;cursor:pointer;touch-action:manipulation}
+.kinds .kind.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.addex .nums3 input.time-in,.ex .swap .nums3 input.time-in{padding:0 4px}
 </style>
 <!-- Umami Cloud analytics: cookieless page views, referrers, devices, UTM campaigns, and the
      sign-up funnel events index.html fires (signup-open/-step/-submit/-imessage/-sms). Nothing
@@ -156,11 +186,50 @@ button{font:inherit}
   const fmt = (w) => (w === null || w === undefined) ? '' : String(Number(w));
   const KNOWN = ['bench press','incline db press','cable fly','tricep pushdown','deadlift','barbell row','lat pulldown','face pull','barbell curl','squat','romanian deadlift','leg press','leg curl','calf raise','overhead press'];
 
+  // ── row kinds (2026-12-27) ──
+  // A row is not always weight × reps: a climber's day is weighted pull-ups, dead hangs and lock-offs. For people
+  // the build is on for, the backend gives each exercise a `kind` (and a `detail`, small under its name) and each
+  // set its seconds and metres, and the page draws, edits and totals a row by its kind:
+  //   load   185 × 5          weight × reps: the row there always was, and every exercise that has no kind
+  //   reps   12               reps only (its edit panel has "+ add weight": saved above 0, the backend makes it `added`)
+  //   added  +45 × 5          weight ADDED to a bodyweight move × reps ("5" when nothing is added)
+  //   hold   10 s             seconds, with optional added weight ("+20 · 10 s")
+  //   dist   400 m in 1:32    a distance and a time ("400 m" until there is a time)
+  // The page and the backend ship separately. A state with none of the new keys draws exactly the card there
+  // always was (tests/card_no_change.test.mjs holds it to a snapshot), and a kind this page does not know is
+  // drawn as the row's own text (`set.text`, written by the backend) and a tick: it opens, it ticks, no more.
+  // The values are what each kind is called in the "a set is:" chooser of the + exercise and swap forms.
+  const KINDS = { load: 'weight × reps', reps: 'just reps', added: 'added weight', hold: 'timed hold', dist: 'distance + time' };
+  const knows = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);
+  const kindOf = (ex) => (typeof ex.kind === 'string' && ex.kind) ? ex.kind : 'load';
+  const isLift = (ex) => kindOf(ex) === 'load';   // only a weight × reps row moves pounds
+  // 92 → '1:32', 3725 → '1:02:05'
+  function clock(sec){
+    const t = Math.max(0, Math.round(Number(sec) || 0)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), two = (n) => String(n).padStart(2, '0');
+    return h ? h + ':' + two(m) + ':' + two(t % 60) : m + ':' + two(t % 60);
+  }
+  // what was typed for a time: '1:32' → 92, '1:02:05' → 3725, '92' → 92; '' → null; anything else → NaN
+  function clockIn(v){
+    v = String(v).trim();
+    if (!v) return null;
+    return /^\d+(:\d{1,2}){0,2}$/.test(v) ? v.split(':').reduce((t, part) => t * 60 + Number(part), 0) : NaN;
+  }
+  // metres as a person says them: whole quarter miles from half a mile up ('1 mi'), round half kilometres ('1.5 km'), else '400 m'
+  function distance(metres){
+    const m = Number(metres) || 0, quarters = Math.round(m / 402.336);
+    if (quarters >= 2 && Math.abs(m - quarters * 402.336) <= 1) return fmt(quarters / 4) + ' mi';
+    if (m >= 1000 && m % 500 === 0) return fmt(m / 1000) + ' km';
+    return fmt(m) + ' m';
+  }
+
   function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1800); }
   function fail(msg){ app.innerHTML = '<div class="state"><h2>hmm…</h2>' + msg + '</div>'; $('footer').hidden = true; }
   function recount(){
     let done = 0, vol = 0, n = 0;
-    for (const ex of state.exercises) for (const st of ex.sets){ n++; if (st.done){ done++; vol += Math.round(Number(st.actual_weight || 0) * Number(st.actual_reps || 0)); } }
+    for (const ex of state.exercises){
+      const lift = isLift(ex);   // +45 on a pull-up is not a 45 lb lift, and nothing multiplies seconds by weight
+      for (const st of ex.sets){ n++; if (st.done){ done++; if (lift) vol += Math.round(Number(st.actual_weight || 0) * Number(st.actual_reps || 0)); } }
+    }
     state.done_count = done; state.volume_lb = vol; state.set_count = n;
   }
 
@@ -175,25 +244,34 @@ button{font:inherit}
     } catch (e) { toast('offline — will retry on the next refresh'); return null; }
     finally { inflight--; }
   }
-  async function toggle(st){
+  // `held` (the hold timer, stopped early): the set is done and these are the seconds it was really held for.
+  async function toggle(st, held){
     const before = { ...st };
     st.done = !st.done;
-    if (st.done){ st.actual_weight = st.actual_weight ?? st.planned_weight; st.actual_reps = st.actual_reps ?? st.planned_reps; }
-    else { st.actual_weight = null; st.actual_reps = null; st.pr = null; st.edited = false; }
+    const timed = ['seconds', 'distance_m'].filter((f) => ('planned_' + f) in st);   // only a set that was sent with them
+    if (st.done){
+      st.actual_weight = st.actual_weight ?? st.planned_weight; st.actual_reps = st.actual_reps ?? st.planned_reps;
+      for (const f of timed) st['actual_' + f] = st['actual_' + f] ?? st['planned_' + f];
+      if (held !== undefined){ st.actual_seconds = held; st.edited = held !== Number(st.planned_seconds); }
+    }
+    else { st.actual_weight = null; st.actual_reps = null; for (const f of timed) st['actual_' + f] = null; st.pr = null; st.edited = false; }
     recount(); patch();
-    const data = await api('POST', '/card/api/set/' + st.id, { done: st.done });
+    const data = await api('POST', '/card/api/set/' + st.id, held === undefined ? { done: st.done } : { done: true, actual_seconds: held });
     if (data){ if (data.pr) toast(data.pr); state = data; } else Object.assign(st, before);
     patch();
   }
-  async function saveEdit(st, w, r){
+  // `vals`: the numbers the row's kind is edited in, keyed as they are sent — { actual_weight, actual_reps } for
+  // weight × reps (as always), { actual_seconds } for a hold, and so on. The edited dot compares those same fields.
+  async function saveEdit(st, vals){
     // Saving numbers just saves numbers — it no longer completes the set. Omit `done`
     // so the server preserves the current done state (edit a weight without checking
     // it off; a done set keeps its numbers updated). Completion stays the circle tap.
     const before = { ...st };
-    st.actual_weight = Number(w); st.actual_reps = Number(r);
-    st.edited = (Number(w) !== Number(st.planned_weight) || Number(r) !== Number(st.planned_reps));
+    let edited = false;
+    for (const k in vals){ st[k] = Number(vals[k]); if (Number(vals[k]) !== Number(st[k.replace('actual_', 'planned_')])) edited = true; }
+    st.edited = edited;
     editing = null; recount(); render();
-    const data = await api('POST', '/card/api/set/' + st.id, { actual_weight: w, actual_reps: r });
+    const data = await api('POST', '/card/api/set/' + st.id, vals);
     if (data){ if (data.pr) toast(data.pr); state = data; } else Object.assign(st, before);
     render();
   }
@@ -208,6 +286,7 @@ button{font:inherit}
     const last = ex.sets[ex.sets.length - 1];
     const ghost = { id: tmpId--, index: ex.sets.length, planned_weight: last ? last.planned_weight : 0, planned_reps: last ? last.planned_reps : 0,
                     actual_weight: null, actual_reps: null, done: false, edited: false, pr: null, ghost: true };
+    if (last) for (const k of ['planned_seconds', 'planned_distance_m', 'text']) if (k in last) ghost[k] = last[k];   // a hold's next set is drawn as a hold
     ex.sets.push(ghost); recount(); render();
     const data = await api('POST', '/card/api/set', { exercise: ex.slug });
     if (data) state = data; else ex.sets = ex.sets.filter((x) => x !== ghost);
@@ -243,19 +322,88 @@ button{font:inherit}
     render();
   }
   let swapping = null;   // exercise slug with the swap form open
-  async function swapExercise(ex, name, weight, reps, sets){
-    const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/swap', { name, weight, reps, sets });
+  // The kind picked in each form's "a set is:" chooser (null = weight × reps). Forgotten when the form is opened
+  // by hand; kept when a refused add brings the form back, so they do not have to pick again.
+  let addKind = null, swapKind = null;
+  // `body` for both: { name, weight, reps, sets } as always, plus kind / seconds / distance_m / detail when a kind was chosen (setBoxes).
+  async function swapExercise(ex, body){
+    const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/swap', body);
     if (data){ swapping = null; state = data; toast('swapped'); }
     render();
   }
-  async function addExercise(name, weight, reps, sets){
-    const n = Math.max(1, Number(sets) || 3), w = weight === '' ? null : Number(weight), r = reps === '' ? null : Number(reps);
-    const ghost = { slug: 'tmp-' + (tmpId--), label: name.toLowerCase(), ghost: true,
+  async function addExercise(body){
+    const num = (v) => (v === '' || v === undefined) ? null : Number(v);
+    const n = Math.max(1, Number(body.sets) || 3), w = num(body.weight), r = num(body.reps);
+    const ghost = { slug: 'tmp-' + (tmpId--), label: body.name.toLowerCase(), ghost: true,
                     sets: Array.from({ length: n }, (_, i) => ({ id: tmpId--, index: i, planned_weight: w, planned_reps: r, actual_weight: null, actual_reps: null, done: false, edited: false, pr: null })) };
+    if (body.kind){   // drawn as the kind they chose from the first frame, never as "0 × 0"
+      ghost.kind = body.kind; ghost.detail = body.detail || '';
+      for (const st of ghost.sets){ st.planned_seconds = num(body.seconds); st.planned_distance_m = num(body.distance_m); }
+    }
     adding = false; state.exercises.push(ghost); recount(); render();
-    const data = await api('POST', '/card/api/exercise', { name, weight, reps, sets });
+    const data = await api('POST', '/card/api/exercise', body);
     if (data) state = data; else { state.exercises = state.exercises.filter((x) => x !== ghost); adding = true; }
     render();
+  }
+  // The number boxes of the + exercise and swap forms, appended to `form`. With no `state.kinds` they are the
+  // three there always were (lb, reps, sets). With it, one chooser goes above them, "a set is:", one option per
+  // kind this person's card may be given (a kind this page does not know is skipped); the boxes follow the
+  // choice, and every kind but weight × reps gets one optional line for the detail. `sets`: what the sets box
+  // starts on. → read(name): the body to send, or null after putting the cursor on a box that has to be right.
+  function setBoxes(form, sets, chosen, onpick){
+    const offered = Array.isArray(state.kinds) ? state.kinds.filter((k, i, all) => knows(k) && all.indexOf(k) === i) : [];
+    let kind = !offered.length ? null : offered.includes(chosen) ? chosen : offered.includes('load') ? 'load' : offered[0];
+    let box = {};
+    const nums3 = document.createElement('div'); nums3.className = 'nums3';
+    const detail = document.createElement('input'); detail.type = 'text'; detail.className = 'detail-in'; detail.placeholder = 'detail, e.g. 20 mm edge'; detail.maxLength = 40; detail.autocomplete = 'off';
+    const mk = (key, lbl, val, mode, type) => { const l = document.createElement('label'); l.textContent = lbl; const i = document.createElement('input'); i.type = type || 'number'; i.inputMode = mode; i.value = val; l.appendChild(i); nums3.appendChild(l); box[key] = i; return i; };
+    const draw = () => {
+      const typed = {}; for (const key in box) typed[key] = box[key].value;   // what was typed stays when the boxes change
+      nums3.textContent = ''; box = {};
+      const k = kind || 'load';
+      if (k === 'load') mk('weight', 'lb', '', 'decimal');
+      if (k === 'added') mk('weight', '+lb', '', 'decimal');
+      if (k === 'hold'){ mk('seconds', 'sec', '', 'numeric'); mk('weight', '+lb', '', 'decimal').placeholder = 'optional'; }
+      if (k === 'dist'){
+        mk('distance_m', 'metres', '', 'decimal');
+        // a text box, so the phone's keyboard has a colon: '1:32', or plain seconds
+        const t = mk('time', 'time', '', 'text', 'text'); t.className = 'time-in'; t.placeholder = '1:32'; t.autocomplete = 'off';
+      }
+      if (k === 'load' || k === 'reps' || k === 'added') mk('reps', 'reps', '', 'numeric');
+      mk('sets', 'sets', String(sets), 'numeric');
+      for (const key in box) if (key in typed) box[key].value = typed[key];
+      if (k === 'load') detail.remove(); else nums3.after(detail);
+    };
+    if (kind){
+      const group = document.createElement('div'); group.className = 'kinds'; group.setAttribute('role', 'radiogroup'); group.setAttribute('aria-label', 'a set is');
+      const kl = document.createElement('span'); kl.className = 'kl'; kl.textContent = 'a set is:'; group.appendChild(kl);
+      const mark = () => { for (const b of group.querySelectorAll('.kind')){ const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
+      for (const k of offered){
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'kind'; b.dataset.kind = k; b.setAttribute('role', 'radio'); b.textContent = KINDS[k];
+        b.addEventListener('click', () => { kind = k; onpick(k); mark(); draw(); });
+        group.appendChild(b);
+      }
+      mark(); form.appendChild(group);
+    }
+    form.appendChild(nums3); draw();
+    return { read: (name) => {
+      const body = { name };
+      if (box.weight) body.weight = box.weight.value;
+      if (box.reps) body.reps = box.reps.value;
+      body.sets = box.sets.value || sets;
+      if (!kind) return body;   // no kinds offered: exactly what was always sent
+      body.kind = kind;
+      if (box.seconds && box.seconds.value !== '') body.seconds = Number(box.seconds.value);
+      if (kind === 'dist'){
+        const m = Number(box.distance_m.value), t = clockIn(box.time.value);
+        if (!(m > 0)){ box.distance_m.focus(); return null; }
+        if (Number.isNaN(t)){ box.time.focus(); return null; }
+        if (t !== null) body.seconds = t;
+        body.distance_m = m;
+      }
+      if (kind !== 'load' && detail.value.trim()) body.detail = detail.value.trim();
+      return body;
+    } };
   }
 
   function stepper(label, value, step, min, onchange){
@@ -326,10 +474,10 @@ button{font:inherit}
       if (moved){ place(openSwipe === setId ? -SWIPE_W : 0); return; }
       if (e.target.closest && e.target.closest('.swipeact')) return;   // its own click handles it
       if (openSwipe !== null){ setOpen(null); e.preventDefault(); return; }
-      if (e.target.closest && e.target.closest('.edit, .medal, .nums, button, input')) return;
+      if (e.target.closest && e.target.closest('.edit, .medal, .nums:not(.plain), button, input')) return;   // .plain: a row with nothing to edit; its text ticks too
       e.preventDefault(); fn();
     }, { passive: false });
-    row.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.edit, .medal, .nums, button, input')) return; if (!('ontouchstart' in window)) fn(); });
+    row.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.edit, .medal, .nums:not(.plain), button, input')) return; if (!('ontouchstart' in window)) fn(); });
   }
 
   // ── rendering: full build on structure changes; in-place patch on a tap ──
@@ -338,23 +486,54 @@ button{font:inherit}
   // pre-entered/edited weight shows through (with the edited dot) instead of the row
   // still reading the planned number. Falls back to planned when no actual is set.
   function rowNumsText(st){ const w = st.actual_weight ?? st.planned_weight, r = st.actual_reps ?? st.planned_reps; return fmt(w) + ' × ' + fmt(r); }
-  function patchRow(st){
+  // The same row, read by its exercise's kind. A kind this page does not know, or a row missing the number its
+  // kind is counted in, reads as the backend wrote it (`text`), or as nothing.
+  function rowText(ex, st){
+    const kind = kindOf(ex);
+    if (kind === 'load') return rowNumsText(st);
+    const w = st.actual_weight ?? st.planned_weight, r = st.actual_reps ?? st.planned_reps,
+          sec = st.actual_seconds ?? st.planned_seconds, m = st.actual_distance_m ?? st.planned_distance_m;
+    const counted = { reps: r, added: r, hold: sec, dist: m };
+    if (!knows(kind) || counted[kind] === null || counted[kind] === undefined) return typeof st.text === 'string' ? st.text : '';
+    // reps alone when no weight is on the set, never "+0 × 12". (A reps row only carries weight for the moment
+    // between "+ add weight" being saved and the backend answering with the exercise as `added`.)
+    if (kind === 'reps' || kind === 'added') return (Number(w) > 0 ? '+' + fmt(w) + ' × ' : '') + fmt(r);
+    if (kind === 'hold') return (Number(w) > 0 ? '+' + fmt(w) + ' · ' : '') + fmt(sec) + ' s';
+    return distance(m) + (Number(sec) > 0 ? ' in ' + clock(sec) : '');
+  }
+  // The steppers a set of this kind is edited with: [field, label, step]. A hold has its weight stepper only when
+  // the set carries weight. (dist is not here: its one number, the time, is edited as min and sec.)
+  function editFields(kind, st){
+    if (kind === 'reps') return [['reps', 'reps', 1]];
+    if (kind === 'added') return [['weight', '+lb', 2.5], ['reps', 'reps', 1]];
+    if (kind === 'hold') return (Number(st.planned_weight) > 0 || Number(st.actual_weight) > 0) ? [['seconds', 'sec', 1], ['weight', '+lb', 2.5]] : [['seconds', 'sec', 1]];
+    return [['weight', 'lb', 5], ['reps', 'reps', 1]];
+  }
+  function patchRow(ex, st){
     const row = rowEls.get(st.id); if (!row) return render();
     row.classList.toggle('done', !!st.done);
     row.classList.toggle('editing', editing === st.id);
     const nums = row.querySelector('.nums');
-    nums.firstChild.textContent = rowNumsText(st);
+    nums.firstChild.textContent = rowText(ex, st);
     nums.classList.toggle('edited', !!st.edited);
     const had = nums.querySelector('.medal');
     if (st.pr && st.done){ if (!had) nums.appendChild(medal(st.pr)); else had.title = st.pr; }
     else if (had) had.remove();
+    drawTimer(row, st);
   }
+  // What render() draws from the new keys and patchRow() cannot redo in place (the goal and bests, a row's kind and
+  // detail, whether rows have a timer, the kinds the forms offer). When a refresh changes any of it, patch()
+  // rebuilds. A state with none of those keys gives the same string every time.
+  let drawn = '';
+  const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds,
+                                      state.exercises.filter((ex) => ex.kind || ex.detail).map((ex) => [ex.slug, ex.kind, ex.detail])]);
   function patch(){
     if (!state) return;
+    timerSync();
     let structural = false, seen = 0;
     for (const ex of state.exercises) for (const st of ex.sets){ seen++; if (!rowEls.has(st.id)) structural = true; }
-    if (structural || seen !== rowEls.size) return render();
-    for (const ex of state.exercises) for (const st of ex.sets) patchRow(st);
+    if (structural || seen !== rowEls.size || shape() !== drawn) return render();
+    for (const ex of state.exercises) for (const st of ex.sets) patchRow(ex, st);
     $('prog').textContent = state.done_count + ' / ' + state.set_count + ' sets';
     footer();
   }
@@ -362,12 +541,82 @@ button{font:inherit}
     const s = state.session, closed = s.status === 'done', any = state.done_count > 0;
     $('footer').hidden = false;
     $('save').style.display = closed ? 'none' : 'inline-block';
-    if (closed){ $('vol').innerHTML = '<b>' + state.volume_lb.toLocaleString() + ' lb</b> · done'; $('slide').classList.remove('show'); }
-    else { $('vol').innerHTML = any ? ('<b>' + state.volume_lb.toLocaleString() + ' lb</b> so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
+    // lb is what the weight × reps rows moved. A card that has kinds and no such row (a hangboard day) has no
+    // pounds to show, and "0 lb" would read as nothing done: it counts sets instead.
+    const lifts = state.exercises.some(isLift) || !state.exercises.some((ex) => ex.kind);
+    const sum = lifts ? state.volume_lb.toLocaleString() + ' lb' : state.done_count + (state.done_count === 1 ? ' set' : ' sets');
+    if (closed){ $('vol').innerHTML = '<b>' + sum + '</b> · done'; $('slide').classList.remove('show'); }
+    else { $('vol').innerHTML = any ? ('<b>' + sum + '</b> so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
+  }
+
+  // ── the hold timer (only when state.timer === true: an open card's hold rows) ──
+  // Hangboard sessions run on a clock, and a chalky hand is bad at small taps. Each hold row not yet done has a
+  // `start`: it counts the hold DOWN from the set's seconds, large on the row, and at zero ticks the set done
+  // (saved as planned). The row then counts the rest UP ("rest 0:23", display only) until the next hold is started
+  // or the page is left. While a hold counts the control reads `stop`, which saves the seconds really held.
+  // One at a time. `timing` is all there is to it: which set, the seconds being counted down (null once it is
+  // resting) and when that began. Rows are drawn FROM it (drawTimer), so render(), patch() and a refresh can
+  // rebuild everything else without resetting or doubling the count. Time is Date.now() against `t0`, never a
+  // count of ticks, so a tab that slept comes back to the right number.
+  let timing = null, ticker = null;   // { id, hold: seconds | null, t0 }
+  const timerOn = (ex) => state.timer === true && state.session.status !== 'done' && kindOf(ex) === 'hold' && !ex.ghost;
+  const findSet = (id) => { for (const ex of state.exercises) for (const st of ex.sets) if (st.id === id) return st; return null; };
+  const holdOf = (st) => Number(st.actual_seconds ?? st.planned_seconds) || 0;
+  function setTiming(t){
+    timing = t;
+    if (t && !ticker) ticker = setInterval(tick, 250);
+    else if (!t && ticker){ clearInterval(ticker); ticker = null; }
+  }
+  // Keeps `timing` true to the card after anything changed it: the set is gone or the card closed → no timer;
+  // ticked by hand while its hold counted → the rest starts; unticked (or its save failed) while resting → no rest.
+  function timerSync(){
+    if (!timing) return;
+    const st = findSet(timing.id);
+    if (!st || state.timer !== true || state.session.status === 'done') return setTiming(null);
+    if (timing.hold !== null && st.done) setTiming({ id: st.id, hold: null, t0: Date.now() });
+    else if (timing.hold === null && !st.done && !inflight) setTiming(null);   // inflight: its save is still on the way, wait for the answer
+  }
+  function tick(){
+    if (!timing || !state) return;
+    timerSync();
+    const st = timing && findSet(timing.id);
+    if (!st) return patch();
+    if (timing.hold !== null && Date.now() - timing.t0 >= timing.hold * 1000){
+      setTiming({ id: st.id, hold: null, t0: timing.t0 + timing.hold * 1000 });   // the rest began when the hold ended, whenever we noticed
+      return toggle(st);
+    }
+    const row = rowEls.get(st.id); if (row) drawTimer(row, st);
+  }
+  function timerTap(id){
+    const st = findSet(id); if (!st) return;
+    if (timing && timing.id === id && timing.hold !== null){   // stop
+      const held = Math.floor((Date.now() - timing.t0) / 1000);
+      if (held >= timing.hold) return tick();                  // it ran out under the thumb: done as planned
+      setTiming({ id, hold: null, t0: Date.now() });
+      return toggle(st, Math.max(1, held));
+    }
+    if (st.done || (timing && timing.hold !== null) || !holdOf(st)) return;
+    setTiming({ id, hold: holdOf(st), t0: Date.now() });        // start (and the end of any rest that was counting)
+    patch();
+  }
+  // A timed row's clock and control, from `timing`: the big count and `stop` while its hold counts, "rest m:ss"
+  // after, else `start` (put away on a done row, and on every other row while a hold is counting).
+  function drawTimer(row, st){
+    const tm = row.querySelector('.tm'); if (!tm) return;
+    const face = tm.firstChild, btn = tm.lastChild;
+    const mine = timing !== null && timing.id === st.id, counting = mine && timing.hold !== null;
+    const since = mine ? (Date.now() - timing.t0) / 1000 : 0, left = counting ? Math.max(0, Math.ceil(timing.hold - since)) : 0;
+    const text = !mine ? '' : counting ? (left < 60 ? String(left) : clock(left)) : 'rest ' + clock(Math.floor(since));
+    if (face.textContent !== text) face.textContent = text;
+    face.className = 'clock' + (mine && !counting ? ' rest' : '');
+    face.hidden = !mine;
+    btn.textContent = counting ? 'stop' : 'start';
+    btn.hidden = !(counting || (!st.done && !(timing && timing.hold !== null) && holdOf(st) > 0));
   }
 
   function render(){
     if (!state) return;
+    timerSync(); drawn = shape();
     const s = state.session, closed = s.status === 'done';
     const y = window.scrollY;
     rowEls.clear(); openSwipe = null;
@@ -377,6 +626,26 @@ button{font:inherit}
     const h1 = document.createElement('h1'); h1.textContent = s.template_key.replace('_',' ') + ' · ' + s.weekday;
     const prog = document.createElement('div'); prog.className = 'prog'; prog.id = 'prog'; prog.textContent = state.done_count + ' / ' + state.set_count + ' sets';
     hdr.appendChild(h1); hdr.appendChild(prog); app.appendChild(hdr);
+    // Their goal in their words, and up to three bests (already written out by the backend), right under the
+    // header: `goal …` / `best weighted pull-up +45 × 5 · dead hang 10 s`. Neither sent: nothing is drawn.
+    const goal = typeof state.goal === 'string' ? state.goal.trim() : '';
+    const bests = Array.isArray(state.benchmarks) ? state.benchmarks.filter((b) => b && typeof b.label === 'string' && typeof b.best === 'string').slice(0, 3) : [];
+    if (goal || bests.length){
+      const aim = document.createElement('div'); aim.className = 'aim';
+      const line = (label) => { const k = document.createElement('span'); k.className = 'k'; k.textContent = label; const v = document.createElement('span'); v.className = 'v'; aim.appendChild(k); aim.appendChild(v); return v; };
+      if (goal) line('goal').textContent = goal;
+      if (bests.length){
+        const v = line('best');
+        bests.forEach((b, i) => {   // each best wraps as one piece, its dot staying on the line it ends
+          const bm = document.createElement('span'); bm.className = 'bm'; bm.textContent = b.label + ' ';
+          const num = document.createElement('b'); num.textContent = b.best; bm.appendChild(num);
+          if (i < bests.length - 1) bm.appendChild(document.createTextNode(' ·'));
+          if (i) v.appendChild(document.createTextNode(' '));
+          v.appendChild(bm);
+        });
+      }
+      app.appendChild(aim);
+    }
     if (!closed){
       const lead = document.createElement('p'); lead.className = 'lead';
       lead.textContent = 'tap a set when you did it as planned. tap the numbers if it went different, or just text me.';
@@ -395,7 +664,7 @@ button{font:inherit}
         // guarded by a hold with a finger and the two-tap 'remove → sure?' with a mouse/keyboard.
         const acts = document.createElement('span'); acts.className = 'acts';
         const swx = document.createElement('button'); swx.type = 'button'; swx.className = 'swx'; swx.textContent = swapping === ex.slug ? 'cancel' : 'swap';
-        swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; armed = null; render(); });
+        swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; swapKind = null; armed = null; render(); });
         acts.appendChild(swx);
         const rmx = document.createElement('button'); rmx.type = 'button'; rmx.className = 'rmx' + (armed === ex.slug ? ' arm' : '') + (hinted === ex.slug ? ' hint' : '');
         rmx.textContent = armed === ex.slug ? 'sure?' : hinted === ex.slug ? 'hold to remove' : 'remove';
@@ -405,42 +674,74 @@ button{font:inherit}
         name.appendChild(acts);
       }
       box.appendChild(name);
+      const detail = typeof ex.detail === 'string' ? ex.detail.trim() : '';
+      if (detail){ const d = document.createElement('div'); d.className = 'detail'; d.textContent = detail; box.appendChild(d); }
       if (swapping === ex.slug){
         const remaining = ex.sets.filter((x) => !x.done).length;
         const f = document.createElement('form'); f.className = 'swap';
         const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.placeholder = 'swap ' + ex.label + ' for…'; nameIn.setAttribute('list', 'known'); nameIn.autocomplete = 'off';
-        const nums3 = document.createElement('div'); nums3.className = 'nums3';
-        const mk = (lbl, val, mode) => { const l = document.createElement('label'); l.textContent = lbl; const i = document.createElement('input'); i.type = 'number'; i.inputMode = mode; i.value = val; l.appendChild(i); nums3.appendChild(l); return i; };
-        const wIn = mk('lb', '', 'decimal'), rIn = mk('reps', '', 'numeric'), nIn = mk('sets', String(remaining || 3), 'numeric');
+        f.appendChild(nameIn);
+        const boxes = setBoxes(f, remaining || 3, swapKind, (k) => swapKind = k);
         const acts2 = document.createElement('div'); acts2.className = 'acts2';
         const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn'; ok.textContent = 'swap';
-        f.addEventListener('submit', (e) => { e.preventDefault(); if (!nameIn.value.trim()) return nameIn.focus(); swapExercise(ex, nameIn.value.trim(), wIn.value, rIn.value, nIn.value || remaining || 3); });
-        acts2.appendChild(ok); f.appendChild(nameIn); f.appendChild(nums3); f.appendChild(acts2); box.appendChild(f);
+        f.addEventListener('submit', (e) => { e.preventDefault(); if (!nameIn.value.trim()) return nameIn.focus(); const body = boxes.read(nameIn.value.trim()); if (body) swapExercise(ex, body); });
+        acts2.appendChild(ok); f.appendChild(acts2); box.appendChild(f);
         setTimeout(() => nameIn.focus(), 0);
       }
+      const kind = kindOf(ex), plain = !knows(kind), clocked = timerOn(ex);
       for (const st of ex.sets){
         const row = document.createElement('div');
         row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '');
         row.dataset.set = st.id;
-        const nums = document.createElement('span'); nums.className = 'nums' + (st.edited ? ' edited' : '');
-        nums.innerHTML = '<span></span><span class="dot"></span>'; nums.firstChild.textContent = rowNumsText(st);
+        const nums = document.createElement('span'); nums.className = 'nums' + (plain ? ' plain' : '') + (st.edited ? ' edited' : '');
+        nums.innerHTML = '<span></span><span class="dot"></span>'; nums.firstChild.textContent = rowText(ex, st);
         if (st.pr && st.done) nums.appendChild(medal(st.pr));
         const circle = document.createElement('span'); circle.className = 'circle';
-        row.appendChild(nums); row.appendChild(circle);
+        row.appendChild(nums);
+        if (clocked && !st.ghost){   // the hold timer's place on the row; drawTimer fills it in
+          const tm = document.createElement('span'); tm.className = 'tm';
+          const face = document.createElement('span'); face.className = 'clock'; face.setAttribute('role', 'timer'); face.hidden = true;
+          const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'tbtn'; tb.textContent = 'start';
+          tb.addEventListener('click', (e) => { e.stopPropagation(); timerTap(st.id); });
+          tm.appendChild(face); tm.appendChild(tb); row.appendChild(tm);
+          drawTimer(row, st);
+        }
+        row.appendChild(circle);
         if (editing === st.id){
           const ed = document.createElement('div'); ed.className = 'edit';
-          let cw = Number(st.actual_weight ?? st.planned_weight), cr = Number(st.actual_reps ?? st.planned_reps);
-          const sw = stepper('lb', cw, 5, 0, (v) => cw = v);
-          const sr = stepper('reps', cr, 1, 0, (v) => cr = v);
+          const vals = {};   // what 'done' saves: the numbers this row's kind is counted in
+          if (kind === 'dist'){
+            // the time, as two small steppers; the distance is not edited here
+            const t = Number(st.actual_seconds ?? st.planned_seconds) || 0;
+            let min = Math.floor(t / 60), sec = t % 60;
+            const put = () => { vals.actual_seconds = Math.round(min * 60 + sec); }; put();
+            ed.appendChild(stepper('min', min, 1, 0, (v) => { min = v; put(); }).el);
+            ed.appendChild(stepper('sec', sec, 1, 0, (v) => { sec = v; put(); }).el);
+          } else for (const [field, label, step] of editFields(kind, st)){
+            vals['actual_' + field] = Number(st['actual_' + field] ?? st['planned_' + field]);
+            ed.appendChild(stepper(label, vals['actual_' + field], step, 0, (v) => vals['actual_' + field] = v).el);
+          }
+          if (kind === 'reps'){
+            // A reps row can be given weight, so weighted push-ups are not a dead end: "+ add weight" gives way to the
+            // stepper an added-weight row has. Nothing is sent until they save, and only a weight above 0 is sent;
+            // the backend then makes the exercise `added` and the card redraws from its answer (the kind is its call).
+            const weight = () => { vals.actual_weight = Number(st.actual_weight ?? st.planned_weight) || 0; return stepper('+lb', vals.actual_weight, 2.5, 0, (v) => vals.actual_weight = v).el; };
+            if (Number(st.actual_weight ?? st.planned_weight) > 0) ed.appendChild(weight());
+            else {
+              const aw = document.createElement('button'); aw.type = 'button'; aw.className = 'addw'; aw.textContent = '+ add weight';
+              aw.addEventListener('click', (e) => { e.stopPropagation(); aw.replaceWith(weight()); });
+              ed.appendChild(aw);
+            }
+          }
           const acts = document.createElement('div'); acts.className = 'acts';
           const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'remove set';
           rm.addEventListener('click', (e) => { e.stopPropagation(); removeSet(st); });
           const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn ghost'; cancel.textContent = 'cancel';
           cancel.addEventListener('click', (e) => { e.stopPropagation(); editing = null; render(); });
           const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn'; ok.textContent = 'done';
-          ok.addEventListener('click', (e) => { e.stopPropagation(); saveEdit(st, cw, cr); });
+          ok.addEventListener('click', (e) => { e.stopPropagation(); if (kind === 'reps' && !(vals.actual_weight > 0)) delete vals.actual_weight; saveEdit(st, vals); });
           acts.appendChild(rm); acts.appendChild(cancel); acts.appendChild(ok);
-          ed.appendChild(sw.el); ed.appendChild(sr.el); ed.appendChild(acts); row.appendChild(ed);
+          ed.appendChild(acts); row.appendChild(ed);
           ed.addEventListener('click', (e) => e.stopPropagation());
         }
         if (!closed && !st.ghost && !ex.ghost){
@@ -451,7 +752,7 @@ button{font:inherit}
             act.addEventListener('click', (e) => { e.stopPropagation(); removeSet(st); });
             row.appendChild(act);
           }
-          nums.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.medal')) return; if (editing === st.id) return; editing = st.id; render(); });
+          if (!plain) nums.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.medal')) return; if (editing === st.id) return; editing = st.id; render(); });
           rowGesture(row, act, st.id, live, () => { if (editing === st.id) return; toggle(st); });
         }
         rowEls.set(st.id, row);
@@ -467,19 +768,18 @@ button{font:inherit}
       const ax = document.createElement('div'); ax.className = 'addex';
       const open = document.createElement('button'); open.type = 'button'; open.className = 'open'; open.textContent = '+ exercise';
       open.style.display = adding ? 'none' : 'block';
-      open.addEventListener('click', () => { adding = true; render(); });
+      open.addEventListener('click', () => { adding = true; addKind = null; render(); });
       const form = document.createElement('form'); form.className = adding ? 'show' : '';
       const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.placeholder = 'exercise (e.g. overhead press)'; nameIn.setAttribute('list', 'known'); nameIn.autocomplete = 'off';
-      const nums3 = document.createElement('div'); nums3.className = 'nums3';
-      const mk = (lbl, val, mode) => { const l = document.createElement('label'); l.textContent = lbl; const i = document.createElement('input'); i.type = 'number'; i.inputMode = mode; i.value = val; l.appendChild(i); nums3.appendChild(l); return i; };
-      const wIn = mk('lb', '', 'decimal'), rIn = mk('reps', '', 'numeric'), nIn = mk('sets', '3', 'numeric');
+      form.appendChild(nameIn);
+      const boxes = setBoxes(form, 3, addKind, (k) => addKind = k);
       const acts = document.createElement('div'); acts.className = 'acts';
       const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn ghost'; cancel.textContent = 'cancel';
       cancel.addEventListener('click', () => { adding = false; render(); });
       const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn'; ok.textContent = 'add';
-      form.addEventListener('submit', (e) => { e.preventDefault(); if (!nameIn.value.trim()) return nameIn.focus(); addExercise(nameIn.value.trim(), wIn.value, rIn.value, nIn.value || 3); });
+      form.addEventListener('submit', (e) => { e.preventDefault(); if (!nameIn.value.trim()) return nameIn.focus(); const body = boxes.read(nameIn.value.trim()); if (body) addExercise(body); });
       acts.appendChild(cancel); acts.appendChild(ok);
-      form.appendChild(nameIn); form.appendChild(nums3); form.appendChild(acts);
+      form.appendChild(acts);
       ax.appendChild(open); ax.appendChild(form); app.appendChild(ax);
       if (adding) setTimeout(() => nameIn.focus(), 0);
     }
@@ -498,7 +798,8 @@ button{font:inherit}
     } catch (e) { fail('couldn’t reach cued. check your connection and try again.'); }
   }
   async function poll(){
-    if (!state || document.visibilityState !== 'visible' || editing !== null || adding || inflight) return;
+    // …and not while a hold is counting down: nothing on the card should move under a thumb that is about to hit stop
+    if (!state || document.visibilityState !== 'visible' || editing !== null || adding || inflight || (timing && timing.hold !== null)) return;
     try {
       const res = await fetch(API + '/card/api/session', { headers: H, cache: 'no-store' });
       const data = await res.json();
@@ -529,7 +830,8 @@ button{font:inherit}
 
   if (!TOKEN) fail('no session in this link.'); else load();
   setInterval(poll, 5000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(); });
+  // tick() first: a hold that ran out while the tab was in the background is ticked the moment it comes back
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ tick(); poll(); } });
 })();
 </script>
 </body>

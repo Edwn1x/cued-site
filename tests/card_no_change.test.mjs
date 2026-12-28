@@ -36,7 +36,7 @@ for (const name of Object.keys(SCENES)) {
 // The look. jsdom lays nothing out, so this pins the stylesheet instead: every rule the page had is still there,
 // word for word and in the same order, and a rule that was added only styles a class the old page never used
 // (so it cannot reach an element a lifter's card is made of).
-const NEW_CLASSES = ['aim', 'detail', 'plain', 'tm', 'clock', 'tbtn', 'kinds', 'kind', 'detail-in'];
+const NEW_CLASSES = ['aim', 'detail', 'plain', 'tm', 'clock', 'tbtn', 'kinds', 'kind', 'detail-in', 'time-in', 'addw'];
 const classesIn = (selector) => (selector.match(/\.[a-zA-Z_][\w-]*/g) || []).map((c) => c.slice(1));
 
 test('every style rule the card had is still there, unchanged and in order', () => {

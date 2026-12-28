@@ -104,6 +104,8 @@ function answer(state, method, path, body, ids) {
         for (const f of FIELDS) if (('planned_' + f) in s) s['actual_' + f] = s.done ? (s['actual_' + f] ?? s['planned_' + f]) : null;
       }
       s.edited = FIELDS.some((f) => s['actual_' + f] != null && Number(s['actual_' + f]) !== Number(s['planned_' + f] || 0));
+      // a reps row given weight: the backend makes the exercise added weight, and writes the set that way
+      if (ex.kind === 'reps' && Number(body.actual_weight) > 0) { ex.kind = 'added'; s.text = '+' + Number(s.actual_weight) + ' × ' + (s.actual_reps ?? s.planned_reps); }
     }
   } else if (method === 'POST' && path === '/card/api/set' && body) {
     const ex = state.exercises.find((x) => x.slug === body.exercise), last = ex && ex.sets[ex.sets.length - 1];
@@ -127,13 +129,13 @@ function answer(state, method, path, body, ids) {
   if (method !== 'GET') recalc(state);
 }
 
-// boot(state, { html, clock })
+// boot(state, { html, clock }) → c
 //   html   another page's text in place of ../card.html (the no-change guard boots origin/main's page this way)
 //   clock  the page's Date.now() and setInterval are the test's: nothing moves until advance(ms), which fires each
 //          interval when it falls due (the hold timer's tick, the 5-second poll); jump(ms) moves the time alone,
 //          the way a backgrounded tab's timers stop while the clock runs on.
 export async function boot(state = fixture(), { html: page = html, clock = false } = {}) {
-  const calls = [], wire = [], ids = { next: 1000 };
+  const calls = [], wire = [], errors = [], refusals = [], ids = { next: 1000 };
   let now = 1_800_000_000_000;
   const intervals = [];
   const dom = new JSDOM(page, {
@@ -142,6 +144,7 @@ export async function boot(state = fixture(), { html: page = html, clock = false
     pretendToBeVisual: true,
     beforeParse(window) {
       window.scrollTo = () => {};
+      window.addEventListener('error', (e) => errors.push(e.error || e.message));   // anything the page's script throws
       if (clock) {
         window.Date.now = () => now;
         window.setInterval = (fn, ms) => { const h = { fn, ms, due: now + ms }; intervals.push(h); return h; };
@@ -153,6 +156,10 @@ export async function boot(state = fixture(), { html: page = html, clock = false
         const body = opts.body ? JSON.parse(opts.body) : undefined;
         calls.push({ method, path, body });
         wire.push(method + ' ' + path + (opts.body ? ' ' + opts.body : ''));   // the bytes, key order and all
+        if (method !== 'GET' && refusals.length) {
+          const error = refusals.shift();
+          return { ok: false, status: 400, json: async () => ({ ok: false, error }) };
+        }
         answer(state, method, path, body, ids);
         state.updated_at = 't' + calls.length;
         const sent = JSON.stringify({ ...state, ok: true });   // a real response is a copy, never the server's own objects
@@ -199,6 +206,7 @@ export async function boot(state = fixture(), { html: page = html, clock = false
     now = end;
   }
   const jump = (ms) => { now += ms; for (const h of intervals) if (h.due < now) h.due = now; };
-  return { dom, window, document: window.document, state, calls, wire, rows, rowFor, bodyOf, text, touch, swipe, tap, press, settle,
-           posts, deletes, close, advance, jump };
+  const refuse = (error) => refusals.push(error);   // the next write is answered 400 with this line, as card_page.py refuses one
+  return { dom, window, document: window.document, state, calls, wire, errors, rows, rowFor, bodyOf, text, touch, swipe, tap, press, settle,
+           posts, deletes, close, advance, jump, refuse };
 }
