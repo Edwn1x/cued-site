@@ -27,6 +27,35 @@ export function fixture(overrides = {}) {
   };
 }
 
+// ── row kinds (2026-12-27): what the backend adds for someone the build is on for ──
+// A set as build_state sends it then: the four keys there always were plus seconds, metres and `text`
+// (the row as the backend writes it). `n` = { w, r, s, m }: planned weight, reps, seconds, metres.
+export function kset(id, n = {}, done = false, extra = {}) {
+  const { w = 0, r = 0, s = null, m = null } = n;
+  return { id, index: 0, planned_weight: w, planned_reps: r, actual_weight: done ? w : null, actual_reps: done ? r : null,
+           done, edited: false, source: 'card', pr: null,
+           planned_seconds: s, actual_seconds: done ? s : null, planned_distance_m: m, actual_distance_m: done ? m : null,
+           text: '', ...extra };
+}
+export const kex = (slug, kind, sets, detail = '') =>
+  ({ slug, label: slug.replace(/_/g, ' '), bodyweight: false, sets, kind, detail });
+
+// A climber's strength day: weighted pull-ups (added weight), dead hangs on an edge and lock-offs (timed holds).
+export function climber(overrides = {}) {
+  return {
+    ok: true,
+    session: { id: 9, template_key: 'climb_strength', status: 'active', weekday: 'sat', started_at: null, finished_at: null },
+    exercises: [
+      kex('weighted_pull_up', 'added', [kset(31, { w: 45, r: 5 }), kset(32, { w: 45, r: 5 })]),
+      kex('dead_hang', 'hold', [kset(41, { s: 10 }), kset(42, { s: 10 }), kset(43, { s: 10 })], '20 mm edge'),
+      kex('lock_off', 'hold', [kset(51, { s: 8 })], '90°, each side'),
+    ],
+    bodyweight: false, volume_lb: 0, done_count: 0, set_count: 6, updated_at: 't1',
+    kinds: ['load', 'reps', 'added', 'hold'],
+    ...overrides,
+  };
+}
+
 export async function until(cond, { timeout = 1500, step = 5 } = {}) {
   const t0 = Date.now();
   for (;;) {
@@ -37,40 +66,106 @@ export async function until(cond, { timeout = 1500, step = 5 } = {}) {
   }
 }
 
-export async function boot(state = fixture()) {
-  const calls = [];
-  const dom = new JSDOM(html, {
+// The stub backend: the routes card.html calls, answering with the whole state as card_page.py does.
+// Only what the page can observe is modelled (done / actual numbers, the totals, added and removed rows).
+const isLift = (ex) => !ex.kind || ex.kind === 'load';
+function recalc(state) {
+  let vol = 0, done = 0, n = 0;
+  for (const ex of state.exercises) for (const s of ex.sets) {
+    n++;
+    if (!s.done) continue;
+    done++;
+    if (isLift(ex)) vol += Math.round((s.actual_weight || 0) * (s.actual_reps || 0));
+  }
+  state.volume_lb = vol; state.done_count = done; state.set_count = n;
+}
+const FIELDS = ['weight', 'reps', 'seconds', 'distance_m'];
+function answer(state, method, path, body, ids) {
+  const one = path.match(/^\/card\/api\/set\/(-?\d+)$/);
+  const lift = path.match(/^\/card\/api\/exercise\/([^/]+)(\/swap)?$/);
+  const timed = 'kinds' in state;   // the build is on for them: rows carry seconds and metres
+  const rowsFor = (n, b) => Array.from({ length: n }, (_, i) => {
+    const s = timed ? kset(ids.next++, { w: Number(b.weight || 0), r: Number(b.reps || 0), s: b.seconds ?? null, m: b.distance_m ?? null })
+                    : set(ids.next++, Number(b.weight || 0), Number(b.reps || 0));
+    s.index = i; return s;
+  });
+  const lifted = (b, n) => {
+    const ex = { slug: String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, '_'), label: String(b.name).toLowerCase(), bodyweight: false, sets: rowsFor(n, b) };
+    if (timed) { ex.kind = b.kind || 'load'; ex.detail = b.detail || ''; }
+    return ex;
+  };
+  if (method === 'DELETE' && one) {
+    for (const ex of state.exercises) ex.sets = ex.sets.filter((s) => s.id !== Number(one[1]));
+  } else if (method === 'POST' && one && body) {
+    for (const ex of state.exercises) for (const s of ex.sets) if (s.id === Number(one[1])) {
+      for (const f of FIELDS) if (body['actual_' + f] !== undefined && body['actual_' + f] !== null && ('planned_' + f) in s) s['actual_' + f] = Number(body['actual_' + f]);
+      if ('done' in body) {
+        s.done = !!body.done;
+        for (const f of FIELDS) if (('planned_' + f) in s) s['actual_' + f] = s.done ? (s['actual_' + f] ?? s['planned_' + f]) : null;
+      }
+      s.edited = FIELDS.some((f) => s['actual_' + f] != null && Number(s['actual_' + f]) !== Number(s['planned_' + f] || 0));
+    }
+  } else if (method === 'POST' && path === '/card/api/set' && body) {
+    const ex = state.exercises.find((x) => x.slug === body.exercise), last = ex && ex.sets[ex.sets.length - 1];
+    if (last) ex.sets.push({ ...last, id: ids.next++, index: last.index + 1, done: false, edited: false, pr: null,
+                             ...Object.fromEntries(FIELDS.filter((f) => ('actual_' + f) in last).map((f) => ['actual_' + f, null])) });
+  } else if (method === 'POST' && path === '/card/api/exercise' && body) {
+    state.exercises.push(lifted(body, Math.max(1, Number(body.sets) || 3)));
+  } else if (method === 'POST' && lift && lift[2] && body) {
+    const i = state.exercises.findIndex((x) => x.slug === decodeURIComponent(lift[1]));
+    if (i >= 0) {
+      const old = state.exercises[i], kept = old.sets.filter((s) => s.done);
+      old.sets = kept;
+      state.exercises.splice(i + 1, 0, lifted(body, Math.max(1, Number(body.sets) || 3)));
+      if (!kept.length) state.exercises.splice(i, 1);
+    }
+  } else if (method === 'DELETE' && lift && !lift[2]) {
+    state.exercises = state.exercises.filter((x) => x.slug !== decodeURIComponent(lift[1]));
+  } else if (method === 'POST' && path === '/card/api/finish') {
+    state.session.status = 'done';
+  }
+  if (method !== 'GET') recalc(state);
+}
+
+// boot(state, { html, clock })
+//   html   another page's text in place of ../card.html (the no-change guard boots origin/main's page this way)
+//   clock  the page's Date.now() and setInterval are the test's: nothing moves until advance(ms), which fires each
+//          interval when it falls due (the hold timer's tick, the 5-second poll); jump(ms) moves the time alone,
+//          the way a backgrounded tab's timers stop while the clock runs on.
+export async function boot(state = fixture(), { html: page = html, clock = false } = {}) {
+  const calls = [], wire = [], ids = { next: 1000 };
+  let now = 1_800_000_000_000;
+  const intervals = [];
+  const dom = new JSDOM(page, {
     url: 'http://localhost/card.html?t=tok',
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     beforeParse(window) {
       window.scrollTo = () => {};
+      if (clock) {
+        window.Date.now = () => now;
+        window.setInterval = (fn, ms) => { const h = { fn, ms, due: now + ms }; intervals.push(h); return h; };
+        window.clearInterval = (h) => { const i = intervals.indexOf(h); if (i >= 0) intervals.splice(i, 1); };
+      }
       window.fetch = async (url, opts = {}) => {
         const method = opts.method || 'GET';
         const path = String(url).replace(/^https?:\/\/[^/]+/, '');
         const body = opts.body ? JSON.parse(opts.body) : undefined;
         calls.push({ method, path, body });
-        const m = path.match(/^\/card\/api\/set\/(\d+)$/);
-        if (method === 'DELETE' && m) {
-          const id = Number(m[1]);
-          for (const ex of state.exercises) ex.sets = ex.sets.filter((s) => s.id !== id);
-          state.set_count = state.exercises.reduce((n, ex) => n + ex.sets.length, 0);
-        }
-        if (method === 'POST' && m && body && 'done' in body) {
-          for (const ex of state.exercises) for (const s of ex.sets) if (s.id === Number(m[1])) {
-            s.done = body.done; s.actual_weight = body.done ? s.planned_weight : null; s.actual_reps = body.done ? s.planned_reps : null;
-          }
-        }
+        wire.push(method + ' ' + path + (opts.body ? ' ' + opts.body : ''));   // the bytes, key order and all
+        answer(state, method, path, body, ids);
         state.updated_at = 't' + calls.length;
-        return { ok: true, status: 200, json: async () => ({ ...state, ok: true }) };
+        const sent = JSON.stringify({ ...state, ok: true });   // a real response is a copy, never the server's own objects
+        return { ok: true, status: 200, json: async () => JSON.parse(sent) };
       };
     },
   });
   const { window } = dom;
-  await until(() => window.document.querySelector('.row'));
+  await until(() => window.document.querySelector('.row') || window.document.querySelector('.addex, .doneline'));
   const rows = () => [...window.document.querySelectorAll('.row')];
   const rowFor = (id) => rows().find((r) => r.dataset.set === String(id));
   const bodyOf = (row) => row.querySelector('.nums');   // where a finger lands on a row
+  const text = (id) => rowFor(id).querySelector('.nums').firstChild.textContent;   // how a row reads
   function touch(el, type, x, y) {
     const e = new window.Event(type, { bubbles: true, cancelable: true });
     const pts = type === 'touchend' || type === 'touchcancel' ? [] : [{ clientX: x, clientY: y }];
@@ -94,5 +189,16 @@ export async function boot(state = fixture()) {
   const posts = () => calls.filter((c) => c.method === 'POST');
   const deletes = () => calls.filter((c) => c.method === 'DELETE');
   const close = () => window.close();
-  return { dom, window, document: window.document, state, calls, rows, rowFor, bodyOf, touch, swipe, tap, press, settle, posts, deletes, close };
+  function advance(ms) {
+    const end = now + ms;
+    for (;;) {
+      const next = intervals.filter((h) => h.due <= end).sort((a, b) => a.due - b.due)[0];
+      if (!next) break;
+      now = next.due; next.due += next.ms; next.fn();
+    }
+    now = end;
+  }
+  const jump = (ms) => { now += ms; for (const h of intervals) if (h.due < now) h.due = now; };
+  return { dom, window, document: window.document, state, calls, wire, rows, rowFor, bodyOf, text, touch, swipe, tap, press, settle,
+           posts, deletes, close, advance, jump };
 }
