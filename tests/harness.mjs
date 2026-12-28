@@ -62,7 +62,14 @@ export async function boot(state = fixture()) {
           }
         }
         state.updated_at = 't' + calls.length;
-        return { ok: true, status: 200, json: async () => ({ ...state, ok: true }) };
+        // What a real server sends back: its own count of what is done, and a COPY. Until 2026-12-28 this stub
+        // handed the page its own objects, so the page and the "server" shared every set and a page that kept
+        // hold of an old answer's sets could not be caught (card_tick_at_once.test.mjs).
+        const doneSets = state.exercises.flatMap((ex) => ex.sets.filter((s) => s.done));
+        state.done_count = doneSets.length;
+        state.volume_lb = doneSets.reduce((n, s) => n + Math.round((s.actual_weight ?? s.planned_weight) * (s.actual_reps ?? s.planned_reps)), 0);
+        const sent = JSON.stringify({ ...state, ok: true });
+        return { ok: true, status: 200, json: async () => JSON.parse(sent) };
       };
     },
   });
