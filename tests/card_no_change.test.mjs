@@ -1,15 +1,17 @@
-// The no-change guard (2026-12-27, row kinds). The card learned to draw holds, added weight and distances for
-// people the backend sends a `kind` for. A lifter's state carries none of the new keys, and for them the page must
-// be what it was: the same DOM, the same text, the same requests, the same look.
+// The no-change guard (2026-12-27, row kinds; re-made 2026-12-28 for the redesign). A lifter's state carries none of
+// the keys the card has learned since (`kind`, `goal`, `benchmarks`, `timer`, `unit`), and for them the page must be
+// what this snapshot says: the same DOM, the same text, the same requests, the same look.
 //
-// snapshots/card_lifter.json is what the page on main BEFORE row kinds (cued-site 966637d) drew and sent, scene by
-// scene (card_scenes.mjs walks them and says how the file is made). This holds today's card.html to it. A failure
-// here means lifters would see a change: fix the page, or, if the change is meant for them, re-make the snapshot
-// and read its diff.
-//
-// Re-made once since, on 2026-12-28, from that same page with the bottom-bar fix (the bar no longer covers the end
-// of the card, card_footer_room.test.mjs), which is a change for everyone and is in this branch too. Every scene
-// came out the same; one style rule differs, the room `body` leaves under the card.
+// snapshots/card_lifter.json is what the page draws and sends, scene by scene (card_scenes.mjs walks them and says
+// how the file is made). Its history:
+//   - first made from the page on main BEFORE row kinds (cued-site 966637d);
+//   - re-made on 2026-12-28 from that page with the bottom-bar fix (card_footer_room.test.mjs): every scene the
+//     same, one style rule different, the room `body` leaves under the card;
+//   - re-made the same day for the redesign (the founder's ask: less clutter, better-made cards), which changes
+//     the card for everyone. What a lifter's card DRAWS is the redesigned card; what it SENDS did not change by a
+//     byte in any of the 25 scenes, compared one by one. One scene was added, the swap / remove button.
+// A failure here means lifters would see a change: fix the page, or, if the change is meant for them, re-make the
+// snapshot and read its diff.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,10 +39,12 @@ for (const name of Object.keys(SCENES)) {
   });
 }
 
-// The look. jsdom lays nothing out, so this pins the stylesheet instead: every rule the page had is still there,
-// word for word and in the same order, and a rule that was added only styles a class the old page never used
-// (so it cannot reach an element a lifter's card is made of).
-const NEW_CLASSES = ['aim', 'detail', 'plain', 'tm', 'clock', 'tbtn', 'kinds', 'kind', 'detail-in', 'time-in', 'addw'];
+// The look. jsdom lays nothing out, so this pins the stylesheet instead: every rule in the snapshot is still there,
+// word for word and in the same order, and a rule added since only styles a class named in NEW_CLASSES, which no
+// element of a lifter's card has (so it cannot reach one).
+// Classes a rule may be added for without re-making the snapshot, because no element of a lifter's card has them.
+// Empty since the snapshot was re-made on 2026-12-28: name a class here when the card learns a new piece.
+const NEW_CLASSES = [];
 const classesIn = (selector) => (selector.match(/\.[a-zA-Z_][\w-]*/g) || []).map((c) => c.slice(1));
 
 test('every style rule the card had is still there, unchanged and in order', () => {

@@ -6,10 +6,10 @@
 // the two-tap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boot, until } from './harness.mjs';
+import { boot, until, out } from './harness.mjs';
 
-const rmxOf = (c, slug) => [...c.document.querySelectorAll('.ex')]
-  .find((b) => b.querySelector('.name span')?.textContent.startsWith(slug))?.querySelector('.rmx');
+// 'remove' waits behind the button at the right of the lift's name (2026-12-28); out() brings it out.
+const rmxOf = (c, slug) => out(c, slug).querySelector('.rmx');
 const exDeletes = (c) => c.calls.filter((x) => x.method === 'DELETE' && x.path.startsWith('/card/api/exercise/'));
 
 test('a finger held on remove deletes the lift once the hold completes', async () => {

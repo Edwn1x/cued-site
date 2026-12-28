@@ -12,7 +12,7 @@
 // and read the diff of the JSON: it is exactly what changed for them.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { boot, fixture, set } from './harness.mjs';
+import { boot, fixture, set, out } from './harness.mjs';
 
 const exBox = (c, label) => [...c.document.querySelectorAll('.ex')].find((b) => b.querySelector('.name span').textContent.startsWith(label));
 const type = (c, input, value) => { input.value = value; input.dispatchEvent(new c.window.Event('input', { bubbles: true })); };
@@ -69,16 +69,17 @@ export const SCENES = {
     c.document.querySelector('.addex .open').click();
     submit(c, c.document.querySelector('.addex form'));
   }],
-  'swap form': [fixture, async (c) => { exBox(c, 'bench press').querySelector('.swx').click(); }],
+  'swap and remove brought out': [fixture, async (c) => { out(c, 'bench press'); }],
+  'swap form': [fixture, async (c) => { out(c, 'bench press').querySelector('.swx').click(); }],
   'swap sent': [fixture, async (c) => {
-    exBox(c, 'bench press').querySelector('.swx').click();
+    out(c, 'bench press').querySelector('.swx').click();
     const form = exBox(c, 'bench press').querySelector('form.swap'), [lb, reps] = form.querySelectorAll('.nums3 input');
     form.querySelector('input[type=text]').value = 'incline db press';
     lb.value = '50'; reps.value = '10';
     submit(c, form);
   }],
-  'remove armed': [fixture, async (c) => { exBox(c, 'cable fly').querySelector('.rmx').click(); }],
-  'remove confirmed': [fixture, async (c) => { exBox(c, 'cable fly').querySelector('.rmx').click(); exBox(c, 'cable fly').querySelector('.rmx').click(); }],
+  'remove armed': [fixture, async (c) => { out(c, 'cable fly').querySelector('.rmx').click(); }],
+  'remove confirmed': [fixture, async (c) => { out(c, 'cable fly').querySelector('.rmx').click(); out(c, 'cable fly').querySelector('.rmx').click(); }],
   'a poll that brings a change': [fixture, async (c) => {
     c.state.exercises[1].sets[0].done = true; c.state.exercises[1].sets[0].actual_weight = 30; c.state.exercises[1].sets[0].actual_reps = 12;
     c.state.done_count = 2; c.state.volume_lb = 1440;

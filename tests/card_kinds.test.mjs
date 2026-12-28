@@ -51,9 +51,11 @@ test('the detail sits small under the exercise name, and only where there is one
   try {
     const hang = exBox(c, 'dead hang'), pull = exBox(c, 'weighted pull up');
     assert.equal(hang.querySelector('.detail').textContent, '20 mm edge');
-    assert.equal(hang.querySelector('.name').nextElementSibling, hang.querySelector('.detail'), 'right under the name, above the rows');
+    assert.equal(hang.querySelector('.name').nextElementSibling, hang.querySelector('.sub'), 'one gray line right under the name, above the rows');
+    assert.equal(hang.querySelector('.sub').firstChild, hang.querySelector('.detail'));
     assert.equal(exBox(c, 'lock off').querySelector('.detail').textContent, '90°, each side');
     assert.equal(pull.querySelector('.detail'), null, 'an empty detail draws nothing');
+    assert.equal(pull.querySelector('.sub'), null, 'and no empty line');
   } finally { c.close(); }
 });
 
@@ -439,15 +441,18 @@ function mixed() {   // a climber who also benches: one lift (135 × 8 done = 1,
   return Object.assign(st, { volume_lb: 1080, done_count: 1, set_count: 8 });
 }
 
-test('pounds count weight × reps rows only: added weight and holds add none', async () => {
+// The bar at the bottom says what the session adds up to in the measure of the work done (2026-12-28): pounds for
+// weight × reps rows, the distance covered, the seconds held, the reps of body-weight rows. The first two that have
+// anything in them, in the order their rows come on the card.
+test('pounds count weight × reps rows only: added weight adds reps, never pounds', async () => {
   const c = await boot(mixed());
   try {
     assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> so far');
     c.tap(c.rowFor(31).querySelector('.circle'));          // +45 × 5: not a 225 lb lift
-    assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> so far', 'at once');
+    assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> · <b>5 reps</b> so far', 'at once');
     assert.equal(c.document.getElementById('prog').textContent, '2 / 8 sets');
     await c.settle();
-    assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> so far');
+    assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> · <b>5 reps</b> so far');
   } finally { c.close(); }
 });
 
@@ -461,29 +466,52 @@ test('a lift on a mixed card still adds its pounds', async () => {
   } finally { c.close(); }
 });
 
-test('a card with no weight × reps rows counts sets, never "0 lb"', async () => {
+test('a card with no weight × reps rows says what was held, never "0 lb"', async () => {
   const c = await boot(climber());
   try {
     assert.equal(vol(c).textContent, 'nothing logged yet');
     c.tap(c.rowFor(41).querySelector('.circle'));
-    assert.equal(vol(c).innerHTML, '<b>1 set</b> so far', 'at once');
+    assert.equal(vol(c).innerHTML, '<b>10 s held</b> so far', 'at once');
     await c.settle();
-    assert.equal(vol(c).innerHTML, '<b>1 set</b> so far');
+    assert.equal(vol(c).innerHTML, '<b>10 s held</b> so far');
     assert.ok(c.document.getElementById('slide').classList.contains('show'), 'slide to finish is offered as always');
   } finally { c.close(); }
 });
 
-test('sets so far, and sets · done once the card is finished', async () => {
+test('seconds held so far, and · done once the card is finished; a minute and over reads as a clock', async () => {
   const st = climber({ done_count: 2 });
   st.exercises[1].sets[0] = kset(41, { s: 10 }, true); st.exercises[1].sets[1] = kset(42, { s: 10 }, true);
   const open = await boot(st);
   const shut = structuredClone(st); shut.session.status = 'done';
   const c = await boot(shut);
+  const long = structuredClone(st); long.exercises[1].sets[1] = kset(42, { s: 60 }, true);
+  const l = await boot(long);
   try {
-    assert.equal(vol(open).innerHTML, '<b>2 sets</b> so far');
-    assert.equal(vol(c).innerHTML, '<b>2 sets</b> · done');
+    assert.equal(vol(open).innerHTML, '<b>20 s held</b> so far');
+    assert.equal(vol(c).innerHTML, '<b>20 s held</b> · done');
     assert.ok(!/lb/.test(vol(c).textContent));
-  } finally { c.close(); open.close(); }
+    assert.equal(vol(l).innerHTML, '<b>1:10 held</b> so far');
+  } finally { c.close(); open.close(); l.close(); }
+});
+
+test('a run adds up its distance; two measures at most, in the order their rows come', async () => {
+  const run = (sets) => climber({ kinds: ['load', 'reps', 'hold', 'dist'], exercises: sets, set_count: sets.reduce((n, ex) => n + ex.sets.length, 0),
+                                  done_count: sets.reduce((n, ex) => n + ex.sets.filter((st) => st.done).length, 0), volume_lb: 500 });
+  const a = await boot(run([kex('repeats', 'dist', [kset(1, { m: 400, s: 92 }, true), kset(2, { m: 400, s: 92 }, true), kset(3, { m: 400, s: 92 })])]));
+  const b = await boot(run([kex('long_run', 'dist', [kset(1, { m: 1609.344, s: 600 }, true)])]));
+  const d = await boot(run([kex('repeats', 'dist', [kset(1, { m: 1200, s: 300 }, true), kset(2, { m: 1200, s: 300 }, true)]),
+                            kex('lunge', 'reps', [kset(3, { r: 14 }, true)]), kex('plank', 'hold', [kset(4, { s: 45 }, true)]),
+                            kex('squat', 'load', [kset(5, { w: 100, r: 5 }, true)])]));
+  try {
+    assert.equal(vol(a).innerHTML, '<b>800 m</b> so far');
+    assert.equal(vol(b).innerHTML, '<b>1 mi</b> so far');
+    assert.equal(vol(d).innerHTML, '<b>2.4 km</b> · <b>14 reps</b> so far', 'the first two, of four');
+  } finally { a.close(); b.close(); d.close(); }
+});
+
+test('a card of rows this page does not know counts sets', async () => {
+  const c = await boot(climber({ exercises: [kex('sled', 'push', [kset(1, {}, true, { text: '40 m' }), kset(2, {}, false, { text: '40 m' })])], done_count: 1, set_count: 2 }));
+  try { assert.equal(vol(c).innerHTML, '<b>1 set</b> so far'); } finally { c.close(); }
 });
 
 test('a finished mixed card says its pounds, from the lifts', async () => {
@@ -498,26 +526,55 @@ test('a card whose rows all have kind load totals pounds as always', async () =>
   try { assert.equal(vol(c).innerHTML, '<b>925 lb</b> so far'); } finally { c.close(); }
 });
 
-// ── the goal and the bests, on top ───────────────────────────────────────────
+// ── the goal, and the bests ──────────────────────────────────────────────────
+// (2026-12-28) The top of the card is the day, the count, and at most three quiet lines: their goal as a quote, any
+// best that has no row on today's card, and, on a card nobody has touched, how it works. A best that has a row
+// today sits beside its exercise, where it is of use.
 
 const GOAL = 'Move my body weight around easier for rock climbing';
 const MARKS = [{ label: 'weighted pull-up', best: '+45 × 5' }, { label: 'dead hang', best: '10 s' }, { label: 'lock-off', best: '8 s' }];
+const goalOf = (c) => c.document.querySelector('.goal');
 const aim = (c) => c.document.querySelector('.aim');
-const aimRows = (c) => { const k = [...aim(c).querySelectorAll('.k')], v = [...aim(c).querySelectorAll('.v')]; return k.map((el, i) => [el.textContent, v[i].textContent]); };
+const bestOf = (c, label) => { const b = exBox(c, label).querySelector('.best'); return b && b.textContent; };
 
-test('the goal and the bests sit under the header, before the lead: a short gray label and the value', async () => {
+test('the goal is one line under the header, and each best sits beside its exercise', async () => {
   const c = await boot(climber({ goal: GOAL, benchmarks: MARKS }));
   try {
-    assert.equal(c.document.querySelector('.hdr').nextElementSibling, aim(c));
-    assert.ok(aim(c).nextElementSibling.classList.contains('lead'));
-    assert.deepEqual(aimRows(c), [['goal', GOAL], ['best', 'weighted pull-up +45 × 5 · dead hang 10 s · lock-off 8 s']]);
+    assert.equal(c.document.querySelector('.hdr').nextElementSibling, goalOf(c));
+    assert.equal(goalOf(c).textContent, GOAL);
+    assert.ok(goalOf(c).nextElementSibling.classList.contains('lead'), 'then how the card works, on a card nobody has touched');
+    assert.equal(aim(c), null, 'no list of bests on top when each has a row today');
+    assert.equal(bestOf(c, 'weighted pull up'), 'best +45 × 5', '"weighted pull-up" is the row called "weighted pull up"');
+    assert.equal(bestOf(c, 'dead hang'), 'best 10 s');
+    assert.equal(bestOf(c, 'lock off'), 'best 8 s');
+    assert.equal(exBox(c, 'dead hang').querySelector('.sub').textContent, '20 mm edgebest 10 s', 'the detail, then the best, on the one gray line');
+    assert.equal(exBox(c, 'weighted pull up').querySelector('.name').nextElementSibling, exBox(c, 'weighted pull up').querySelector('.sub'));
+  } finally { c.close(); }
+});
+
+test('a best is put beside the exercise the backend names by slug, whatever its label says', async () => {
+  const c = await boot(climber({ benchmarks: [{ label: 'Hangs (20 mm)', slug: 'dead_hang', best: '12 s' }] }));
+  try {
+    assert.equal(bestOf(c, 'dead hang'), 'best 12 s');
+    assert.equal(aim(c), null);
+  } finally { c.close(); }
+});
+
+test('a best that has no row on today\'s card stays on top, on one line', async () => {
+  const c = await boot(climber({ goal: GOAL, benchmarks: [{ label: 'squat', best: '185 × 5' }, MARKS[1], { label: 'plank', best: '90 s' }] }));
+  try {
+    assert.equal(goalOf(c).nextElementSibling, aim(c));
+    assert.equal(aim(c).textContent, 'best squat 185 × 5 · plank 90 s');
+    assert.equal(bestOf(c, 'dead hang'), 'best 10 s');
   } finally { c.close(); }
 });
 
 test('no goal and no bests: nothing is drawn there', async () => {
   const c = await boot(climber());
   try {
+    assert.equal(goalOf(c), null);
     assert.equal(aim(c), null);
+    assert.equal(c.document.querySelector('.best'), null);
     assert.ok(c.document.querySelector('.hdr').nextElementSibling.classList.contains('lead'));
   } finally { c.close(); }
 });
@@ -527,8 +584,11 @@ test('a goal alone, bests alone, and an empty list', async () => {
   const b = await boot(climber({ benchmarks: MARKS.slice(0, 1) }));
   const e = await boot(climber({ goal: '   ', benchmarks: [] }));
   try {
-    assert.deepEqual(aimRows(a), [['goal', GOAL]]);
-    assert.deepEqual(aimRows(b), [['best', 'weighted pull-up +45 × 5']]);
+    assert.equal(goalOf(a).textContent, GOAL);
+    assert.equal(a.document.querySelector('.best'), null);
+    assert.equal(goalOf(b), null);
+    assert.equal(bestOf(b, 'weighted pull up'), 'best +45 × 5');
+    assert.equal(goalOf(e), null);
     assert.equal(aim(e), null);
   } finally { a.close(); b.close(); e.close(); }
 });
@@ -536,23 +596,27 @@ test('a goal alone, bests alone, and an empty list', async () => {
 test('at most three bests, and one that is not a label and a best is left out', async () => {
   const c = await boot(climber({ benchmarks: [null, { label: 'plank' }, ...MARKS, { label: 'squat', best: '185 × 5' }] }));
   try {
-    assert.deepEqual(aimRows(c), [['best', 'weighted pull-up +45 × 5 · dead hang 10 s · lock-off 8 s']]);
+    assert.equal([...c.document.querySelectorAll('.best')].length, 3);
+    assert.equal(aim(c), null, 'the fourth is not shown anywhere');
+    assert.ok(!c.document.getElementById('app').textContent.includes('185'));
     assert.deepEqual(c.errors, []);
   } finally { c.close(); }
 });
 
-test('the goal is text, never markup', async () => {
-  const c = await boot(climber({ goal: 'lift <b>more</b> & hang', benchmarks: [{ label: '<i>hang</i>', best: '<u>10 s</u>' }] }));
+test('the goal and the bests are text, never markup', async () => {
+  const c = await boot(climber({ goal: 'lift <b>more</b> & hang', benchmarks: [{ label: '<i>hang</i>', best: '<u>10 s</u>' }, { label: 'dead hang', best: '<s>9 s</s>' }] }));
   try {
-    assert.deepEqual(aimRows(c), [['goal', 'lift <b>more</b> & hang'], ['best', '<i>hang</i> <u>10 s</u>']]);
-    assert.equal(aim(c).querySelector('i, u'), null);
+    assert.equal(goalOf(c).textContent, 'lift <b>more</b> & hang');
+    assert.equal(aim(c).textContent, 'best <i>hang</i> <u>10 s</u>');
+    assert.equal(bestOf(c, 'dead hang'), 'best <s>9 s</s>');
+    assert.equal(c.document.querySelector('.goal b, .aim i, .aim u, .best s'), null);
   } finally { c.close(); }
 });
 
 test('a finished card keeps the goal on top', async () => {
   const st = climber({ goal: GOAL }); st.session.status = 'done';
   const c = await boot(st);
-  try { assert.deepEqual(aimRows(c), [['goal', GOAL]]); } finally { c.close(); }
+  try { assert.equal(goalOf(c).textContent, GOAL); } finally { c.close(); }
 });
 
 test('a refresh that brings a new best, or a new detail, redraws it', async () => {
@@ -562,16 +626,36 @@ test('a refresh that brings a new best, or a new detail, redraws it', async () =
     c.state.exercises[1].detail = '15 mm edge';
     c.document.dispatchEvent(new c.window.Event('visibilitychange'));   // the page refreshes when it comes back into view
     await c.settle();
-    assert.deepEqual(aimRows(c), [['goal', GOAL], ['best', 'dead hang 12 s']]);
+    assert.equal(goalOf(c).textContent, GOAL);
+    assert.equal(bestOf(c, 'dead hang'), 'best 12 s');
+    assert.equal(bestOf(c, 'weighted pull up'), null);
     assert.equal(exBox(c, 'dead hang').querySelector('.detail').textContent, '15 mm edge');
   } finally { c.close(); }
 });
 
+test('how the card works is said on a card nobody has touched, and stays put for that opening', async () => {
+  const fresh = await boot(climber());
+  const st = climber({ done_count: 1 }); st.exercises[1].sets[0] = kset(41, { s: 10 }, true);
+  const mid = await boot(st);
+  const shut = climber(); shut.session.status = 'done';
+  const done = await boot(shut);
+  try {
+    const lead = (c) => c.document.querySelector('.lead');
+    assert.equal(lead(fresh).textContent, 'tap a set when it’s done. tap its numbers to change them.');
+    assert.equal(lead(mid), null, 'someone back mid-session knows');
+    assert.equal(lead(done), null);
+    fresh.tap(fresh.rowFor(41).querySelector('.circle'));
+    fresh.rowFor(31).querySelector('.nums').click();        // a full redraw
+    await fresh.settle();
+    assert.ok(lead(fresh), 'the line does not jump away under a thumb once a set is ticked');
+  } finally { fresh.close(); mid.close(); done.close(); }
+});
+
 // A lifter with nothing new on the state: the guard in one line (card_no_change.test.mjs holds the whole card).
-test('a state with none of the new keys has no goal block, no detail, no chooser, no timer', async () => {
+test('a state with none of the new keys has no goal, no best, no detail, no chooser, no timer, no unit switch', async () => {
   const c = await boot(fixture({ exercises: [{ slug: 'bench_press', label: 'bench press', bodyweight: false, sets: [set(11, 135, 8)] }] }));
   try {
-    assert.equal(c.document.querySelector('.aim, .detail, .kinds, .tm, .tbtn, .clock, .detail-in, .plain'), null);
+    assert.equal(c.document.querySelector('.goal, .aim, .sub, .best, .detail, .kinds, .tm, .tbtn, .clock, .detail-in, .plain, .units'), null);
     assert.equal(c.text(11), '135 × 8');
   } finally { c.close(); }
 });

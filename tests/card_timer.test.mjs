@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { boot, climber, fixture, kset } from './harness.mjs';
+import { boot, climber, fixture, kset, out } from './harness.mjs';
 
 const PAGE = readFileSync(new URL('../card.html', import.meta.url), 'utf8');
 const READY = 5000;   // the page's READY_S, in ms: the get-ready count before a hold begins
@@ -474,7 +474,7 @@ test('a redraw mid-hold does not reset or double the timer', async () => {
     c.rowFor(31).querySelector('.edit .acts .btn.ghost').click();        // and again
     c.advance(2000);
     assert.equal(clock(c, 41), '4');
-    exBox(c, 'lock off').querySelector('.swx').click();                  // and again
+    out(c, 'lock off').querySelector('.swx').click();                    // and again
     c.advance(4000);
     await c.settle();
     assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}'], 'one timer reached zero, once');

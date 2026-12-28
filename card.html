@@ -26,97 +26,127 @@
   color-scheme:light dark;
   --blue:#006EFD; --blue-deep:#0052BD; --blue-soft:#E9F1FF;
   --bg:#FBF6F1; --ink:#0B0B0C; --ink-2:#5A5A60; --ink-3:#6B6B73; --line:#E8DCCF; --fill:#EFE3D7; --card:#FFFFFF; --error:#C03030; --del:#C03030;
+  /* inside a white exercise block: its hairlines, its controls, the ring of a set not yet done; the PR chip */
+  --hair:#F1E8DF; --ctl:#F6EEE6; --ring:#9A938C; --gold:#E0A81C; --gold-ink:#1A1200;
   --f-header:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
   --f-msg:'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
 }
 @media (prefers-color-scheme:dark){
-  :root{ --blue:#0A84FF; --blue-deep:#3395FF; --blue-soft:#123A63; --bg:#000000; --ink:#F5F5F7; --ink-2:#A9B0BC; --ink-3:#7C8494; --line:#26262A; --fill:#1C1C1E; --card:#1C1C1E; --error:#FF7369; --del:#D7373F; }
+  :root{ --blue:#0A84FF; --blue-deep:#3395FF; --blue-soft:#123A63; --bg:#000000; --ink:#F5F5F7; --ink-2:#A9B0BC; --ink-3:#8B93A1; --line:#26262A; --fill:#1C1C1E; --card:#1C1C1E; --error:#FF7369; --del:#D7373F;
+         --hair:#2C2C30; --ctl:#2C2C2E; --ring:#70707A; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-.btn,.stepper button,.addset,.addex .open,.rmx,.medal,.swipeact{touch-action:manipulation}
+.btn,.stepper button,.addset,.addex .open,.rmx,.swx,.more,.medal,.swipeact,.units button,.saved{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font-family:var(--f-msg);-webkit-font-smoothing:antialiased;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 18px var(--room, calc(env(safe-area-inset-bottom) + 96px));-webkit-user-select:none;user-select:none}
+body{font-family:var(--f-msg);-webkit-font-smoothing:antialiased;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 16px) 16px var(--room, calc(env(safe-area-inset-bottom) + 96px));-webkit-user-select:none;user-select:none}
 button{font:inherit}
-.hdr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 6px}
+/* ── the top: the day and the count, then at most three quiet lines (their goal, a best that has no row today, and
+   how the card works on a card nobody has touched yet) ── */
+.hdr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 2px 10px}
 .hdr h1{font-family:var(--f-header);font-weight:400;font-size:30px;line-height:1.05;letter-spacing:-.01em;margin:0;text-transform:lowercase}
 .hdr .prog{font-size:14px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lead{font-size:15px;color:var(--ink-2);line-height:1.45;margin:0 0 14px}
+.goal{margin:0 2px 12px;font-family:var(--f-header);font-size:16px;line-height:1.35;color:var(--ink-2);text-transform:lowercase;overflow-wrap:anywhere}
+.goal::before{content:'\201C'}
+.goal::after{content:'\201D'}
+.aim{margin:-4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink-3);text-transform:lowercase}
+.aim .bm{display:inline-block}
+.aim .bm b,.ex .best b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lead{font-size:14px;color:var(--ink-3);line-height:1.4;margin:0 2px 12px}
 /* top of the sheet (under the grabber): the two-row footer covered a bottom toast */
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translate(-50%,-8px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;max-width:calc(100% - 36px);text-align:center;opacity:0;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.25);transition:opacity .2s,transform .2s var(--ease);z-index:5}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.ex{margin-top:18px}
-.ex .name{font-size:13px;font-weight:500;letter-spacing:.02em;color:var(--ink-3);text-transform:lowercase;padding:0 2px 6px}
+/* ── an exercise: one white block. Its name is the heading; what goes with the name (a detail, their best at it)
+   is one gray line under it; swap and remove wait behind the button at the right ── */
+.ex{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.ex.ghost{opacity:.55}
+.ex .name{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;padding:3px 4px 3px 16px}
+.ex .name span{min-width:0;font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);text-transform:lowercase;overflow-wrap:anywhere}
+.ex .more{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:none;color:var(--ink-3);cursor:pointer}
+.ex .more svg{width:20px;height:20px;fill:currentColor}
+.ex .more[aria-expanded=true]{background:var(--ctl);color:var(--ink)}
+.ex .sub{display:flex;flex-wrap:wrap;margin-top:-8px;padding:0 16px 10px;font-size:13px;line-height:1.4;color:var(--ink-3);text-transform:lowercase}
+.ex .sub .detail + .best::before{content:'\00B7';margin:0 6px}
+.ex .menu{display:flex;gap:8px;padding:0 16px 12px}
+.ex .menu .rmx,.ex .menu .swx{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:14px;cursor:pointer}
+.ex .menu .rmx{color:var(--error)}
+.ex .menu .rmx.arm{font-weight:600}
+/* hold to confirm (2026-12-16): with a finger, 'remove' is a hold — a red fill sweeps under the word for HOLD_MS
+   and the lift goes when it completes; lifting early only says 'hold to remove'. No long-press menu or selection. */
+.ex .menu .rmx{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.ex .menu .rmx::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--error) 18%,transparent);transform:scaleX(0);transform-origin:left}
+.ex .menu .rmx.holding{font-weight:600;isolation:isolate}
+.ex .menu .rmx.holding::before{transform:scaleX(1);transition:transform var(--hold,650ms) linear}
+@media(prefers-reduced-motion:reduce){.ex .menu .rmx.holding::before{transition:none;transform:scaleX(1)}}
 /* swipe-to-delete: a 'delete' action is parked just past the row's right edge and
    slides in over the circle as the finger drags left — the numbers stay put so you can
    see which set you're about to remove. pan-y hands horizontal drags to the page and
    leaves vertical scrolling to the browser. */
-.row{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:52px;padding:0 2px;border-top:1px solid var(--line);font-size:17px;line-height:1.3;cursor:pointer;touch-action:pan-y}
+.row{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px 0 16px;border-top:1px solid var(--hair);font-size:19px;line-height:1.3;cursor:pointer;touch-action:pan-y}
 .swipeact{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;background:var(--del);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transform:translateX(100%);transition:transform .22s var(--ease)}
 .row.drag .swipeact{transition:none}
 .row.editing .swipeact{display:none}
-.row:first-of-type{border-top:0}
 .row.editing{cursor:default}
 .row.pending .circle{opacity:.55}
-.nums{font-variant-numeric:tabular-nums;color:var(--ink);display:inline-flex;align-items:center;gap:10px}
+.nums{font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink);display:inline-flex;align-items:center;gap:10px;min-height:44px}
 .nums .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);display:none}
 .nums.edited .dot{display:inline-block}
-.circle{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink-3);flex:none;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
-.row.done .circle{background:var(--blue);border-color:var(--blue);transform:scale(1.04)}
+.row.done .nums{color:var(--ink-3)}
+/* the tick: an empty ring, blue with a check once the set is done. The ring of the set that is up next is blue. */
+.circle{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--ring);flex:none;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+.circle::after{content:'';width:16px;height:16px;background:#fff;opacity:0;transform:scale(.5);transition:opacity .12s,transform .2s var(--ease);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.row.next .circle{border-color:var(--blue)}
+.row.done .circle{background:var(--blue);border-color:var(--blue)}
+.row.done .circle::after{opacity:1;transform:none}
 .row:active .circle{transform:scale(.92)}
-.ex.ghost{opacity:.55}
-.row.done .nums{color:var(--ink-2)}
-/* PR medal (Strava-style): a gold disc with "PR" beside the numbers; tap it for the "last time" line */
-.medal{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#E0A81C;color:#1a1200;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:none;box-shadow:0 0 0 2px rgba(224,168,28,.25);flex:none;cursor:pointer;animation:pop .35s var(--ease)}
+/* a PR: a small gold chip beside the numbers of the set that made it; tap it for the "last time" line */
+.medal{position:relative;display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:999px;background:var(--gold);color:var(--gold-ink);font-size:11px;font-weight:700;letter-spacing:.03em;flex:none;cursor:pointer;animation:pop .35s var(--ease)}
+.medal::before{content:'';position:absolute;inset:-11px -6px}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-.ex .name .medal{width:20px;height:20px;font-size:9px;margin-left:8px}
-.edit{flex-basis:100%;order:9;display:flex;flex-direction:column;gap:10px;padding:4px 0 14px}
+@media(prefers-reduced-motion:reduce){.medal{animation:none}.circle,.circle::after{transition:none}}
+.edit{flex-basis:100%;order:9;display:flex;flex-direction:column;gap:10px;padding:2px 2px 14px 0}
 .stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stepper .lbl{font-size:12px;color:var(--ink-3);width:38px}
+.stepper .lbl{font-size:13px;color:var(--ink-3);width:38px}
 .stepper .ctl{display:flex;align-items:center;gap:6px}
-.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
-.stepper input{width:84px;min-height:44px;font:inherit;font-size:19px;font-weight:500;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink)}
-.stepper input:focus{outline:2px solid var(--blue);outline-offset:2px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--ctl);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.stepper button:active{background:var(--line)}
+.stepper input{width:84px;min-height:44px;font:inherit;font-size:19px;font-weight:500;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--ctl);color:var(--ink)}
+.stepper input:focus,.ex .swap input:focus,.addex input:focus{outline:2px solid var(--blue);outline-offset:2px}
 .edit .acts{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-.edit .acts .rm{margin-right:auto;background:none;border:0;color:var(--error);font-size:14px;padding:8px 2px;cursor:pointer}
-.addset{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--ink-3);font-size:14px;padding:12px 2px;cursor:pointer}
+.edit .acts .rm{margin-right:auto;background:none;border:0;color:var(--error);font-size:14px;min-height:44px;padding:0 2px;cursor:pointer}
+.addset{display:block;width:100%;min-height:44px;text-align:left;background:none;border:0;border-top:1px solid var(--hair);color:var(--ink-3);font-size:14px;padding:0 16px;cursor:pointer}
 .addset:active{color:var(--ink)}
-.ex .name{display:flex;align-items:baseline;justify-content:space-between}
-.ex .name .acts{display:flex;gap:12px;align-items:baseline}
-.ex .name .rmx,.ex .name .swx{background:none;border:0;color:var(--ink-3);font-size:12px;padding:0 2px;cursor:pointer;touch-action:manipulation}
-.ex .name .rmx.arm{color:var(--error);font-weight:600}
-/* hold to confirm (2026-12-16): with a finger, 'remove' is a hold — a red fill sweeps under the word for HOLD_MS
-   and the lift goes when it completes; lifting early only says 'hold to remove'. No long-press menu or selection. */
-.ex .name .rmx{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:6px;overflow:hidden}
-.ex .name .rmx::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--error) 18%,transparent);transform:scaleX(0);transform-origin:left}
-.ex .name .rmx.holding{color:var(--error);font-weight:600;isolation:isolate}
-.ex .name .rmx.holding::before{transform:scaleX(1);transition:transform var(--hold,650ms) linear}
-.ex .name .rmx.hint{color:var(--error)}
-@media(prefers-reduced-motion:reduce){.ex .name .rmx.holding::before{transition:none;transform:scaleX(1)}}
-.ex .swap{margin:6px 0 4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--fill);display:flex;flex-direction:column;gap:10px}
-.ex .swap input[type=text]{min-height:44px;font:inherit;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-.ex .swap .nums3{display:flex;gap:8px}
-.ex .swap .nums3 label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-3)}
-.ex .swap .nums3 input{min-height:44px;font:inherit;font-size:17px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
-.ex .swap .acts2{display:flex;gap:8px;justify-content:flex-end}
-.addex{margin:26px 0 8px}
-.addex .open{width:100%;min-height:48px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--ink-2);font-size:15px;cursor:pointer}
-.addex form{display:none;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--fill)}
+/* the swap form, inside its exercise's block; the + exercise form, a block of its own */
+.ex .swap,.addex form{flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:var(--ctl)}
+.ex .swap{display:flex;margin:0 12px 12px}
+.ex .swap input[type=text],.addex input[type=text]{min-height:44px;font:inherit;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.ex .swap .nums3,.addex .nums3{display:flex;gap:8px}
+.ex .swap .nums3 label,.addex .nums3 label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-3)}
+.ex .swap .nums3 input,.addex .nums3 input{min-height:44px;font:inherit;font-size:17px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+.ex .swap .acts2,.addex .acts{display:flex;gap:8px;justify-content:flex-end}
+.addex{margin:12px 0 0}
+.addex .open{width:100%;min-height:52px;border:1px dashed var(--ring);border-radius:18px;background:none;color:var(--ink-2);font-size:15px;cursor:pointer}
+.addex form{display:none;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
 .addex form.show{display:flex}
-.addex input[type=text]{min-height:44px;font:inherit;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-.addex .nums3{display:flex;gap:8px}
-.addex .nums3 label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-3)}
-.addex .nums3 input{min-height:44px;font:inherit;font-size:17px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
-.addex .acts{display:flex;gap:8px;justify-content:flex-end}
 .btn{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .btn:active{background:var(--blue-deep)}
-.btn.ghost{background:var(--fill);color:var(--ink-2)}
-.footer{position:fixed;left:0;right:0;bottom:0;padding:10px 18px calc(env(safe-area-inset-bottom) + 12px);background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-.footer .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.btn.ghost{background:var(--ctl);color:var(--ink-2)}
+/* pounds or kilograms: set once, so it sits at the end of the card (only for people the backend keeps the choice for) */
+.units{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 2px;font-size:13px;color:var(--ink-3)}
+.units .seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill)}
+.units button{position:relative;min-width:54px;height:38px;border:0;border-radius:999px;background:none;color:var(--ink-2);font-size:14px;cursor:pointer}
+.units button::before{content:'';position:absolute;inset:-3px 0}
+.units button[aria-checked=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+/* ── the bar at the bottom: what the session adds up to, whether it is saved, and (once a set is logged) the slide ── */
+.footer{position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.footer .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 2px}
 .footer .vol{font-size:15px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .footer .vol b{color:var(--ink);font-weight:600}
-.save{min-height:40px;padding:0 16px}
-/* slide to finish: drag the knob across the track; a tap on the track just saves */
+.saved{min-height:44px;margin-right:-2px;padding:0 2px;border:0;background:none;color:var(--ink-3);font-size:14px;cursor:pointer}
+.saved.bad{color:var(--error)}
+/* slide to finish: drag the knob across the track; a tap on the track says so */
 .slide{position:relative;height:52px;border-radius:999px;background:var(--fill);border:1px solid var(--line);overflow:hidden;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
 .slide.show{display:block}
 .slide .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink-3);pointer-events:none;transition:opacity .15s}
@@ -127,26 +157,16 @@ button{font:inherit}
 .slide.done .hint{opacity:0}
 .state{padding:40px 0;text-align:center;color:var(--ink-3);font-size:15px}
 .state h2{font-family:var(--f-header);font-weight:400;font-size:26px;color:var(--ink);margin:0 0 8px}
-.doneline{margin-top:22px;padding:16px;border-radius:16px;background:var(--fill);font-size:15px;color:var(--ink-2);line-height:1.5}
+.doneline{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);font-size:15px;color:var(--ink-2);line-height:1.5}
 .doneline b{color:var(--ink);font-weight:600}
-/* ── row kinds (2026-12-27): rows that are not weight × reps, for people the backend sends a `kind` for. Every rule
-   below styles a class the card did not have before, so a lifter's card is not restyled by any of it
-   (tests/card_no_change.test.mjs checks that). Colours are the tokens above; nothing here animates. ── */
-/* the goal and the bests, on top: a short gray label and the value, two quiet rows that wrap on a narrow phone */
-.aim{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:2px 0 12px;font-size:14px;line-height:1.4;text-transform:lowercase}
-.aim .k{color:var(--ink-3)}
-.aim .v{color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
-.aim .bm{display:inline-block}
-.aim .bm b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* the detail under an exercise's name ("20 mm edge") */
-.ex .detail{margin-top:-3px;padding:0 2px 7px;font-size:12px;line-height:1.3;color:var(--ink-3);text-transform:lowercase}
+/* ── row kinds (2026-12-27): rows that are not weight × reps, for people the backend sends a `kind` for ── */
 /* "+ add weight" in a just-reps row's edit panel: quiet text like "+ set", with a full-height place to tap */
 .edit .addw{align-self:flex-start;min-height:44px;margin:-6px 0;padding:0 2px;background:none;border:0;color:var(--ink-3);font-size:14px;cursor:pointer;touch-action:manipulation}
 .edit .addw:active{color:var(--ink)}
 /* a row of a kind this page does not know: its text is not an edit target, the whole row ticks */
 .nums.plain{cursor:pointer}
 /* the hold timer: [ big count ][ start / stop ] sit just left of the tick. 44px and up: a chalky hand is bad at small taps */
-.row .tm{display:inline-flex;align-items:center;gap:12px;margin-left:auto;margin-right:14px}
+.row .tm{display:inline-flex;align-items:center;gap:12px;margin-left:auto;margin-right:12px}
 .row .tm [hidden]{display:none}
 .row.editing .tm{margin-top:4px}
 .clock{font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -154,14 +174,15 @@ button{font:inherit}
 /* getting ready: the number as large as the count it leads into, but light and gray with the word beside it, so it is never read as the hold */
 .clock.ready{font-weight:400;color:var(--ink-3)}
 .clock.ready small{font-size:13px}
-.tbtn{min-width:72px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--fill);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.tbtn{min-width:72px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .tbtn:active{background:var(--line)}
 /* "a set is:" in the + exercise and swap forms */
 .kinds{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.kinds .kl{font-size:12px;color:var(--ink-3);margin-right:2px}
-.kinds .kind{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink-2);font-size:14px;cursor:pointer;touch-action:manipulation}
+.kinds .kl{font-size:13px;color:var(--ink-3);margin-right:2px}
+.kinds .kind{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-2);font-size:14px;cursor:pointer;touch-action:manipulation}
 .kinds .kind.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
 .addex .nums3 input.time-in,.ex .swap .nums3 input.time-in{padding:0 4px}
+.addex form .kinds .kind:not(.on),.addex form input[type=text],.addex form .nums3 input{background:var(--ctl)}
 </style>
 <!-- Umami Cloud analytics: cookieless page views, referrers, devices, UTM campaigns, and the
      sign-up funnel events index.html fires (signup-open/-step/-submit/-imessage/-sms). Nothing
@@ -172,7 +193,7 @@ button{font:inherit}
 <div id="app"><div class="state">loading…</div></div>
 <div class="toast" id="toast"></div>
 <div class="footer" id="footer" hidden>
-  <div class="top"><span class="vol" id="vol"></span><button class="btn save" id="save" type="button">save</button></div>
+  <div class="top"><span class="vol" id="vol"></span><button class="saved" id="save" type="button">saved</button></div>
   <div class="slide" id="slide"><div class="fill" id="slidefill"></div><div class="hint">slide to finish →</div><div class="knob" id="knob">›</div></div>
 </div>
 <script>
@@ -206,6 +227,13 @@ button{font:inherit}
   const knows = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);
   const kindOf = (ex) => (typeof ex.kind === 'string' && ex.kind) ? ex.kind : 'load';
   const isLift = (ex) => kindOf(ex) === 'load';   // only a weight × reps row moves pounds
+  // ── pounds or kilograms (2026-12-28) ──
+  // The backend keeps each person's choice and does every conversion: with `state.unit` in the state, every weight
+  // the page is sent is already in that unit and every weight it sends back is read in it. The page names the
+  // unit, steps by what a gym in that unit loads, and offers the switch at the end of the card. No `state.unit` (an
+  // older backend, or a person the build is not on for): pounds and no switch, as before.
+  const unit = () => (state && state.unit === 'kg') ? 'kg' : 'lb';
+  const STEP = { lb: { load: 5, added: 2.5 }, kg: { load: 2.5, added: 1 } };
   // 92 → '1:32', 3725 → '1:02:05'
   function clock(sec){
     const t = Math.max(0, Math.round(Number(sec) || 0)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), two = (n) => String(n).padStart(2, '0');
@@ -225,6 +253,14 @@ button{font:inherit}
     return fmt(m) + ' m';
   }
 
+  // metres added up over a session: '800 m' under a kilometre, whole quarter miles as miles ('1 mi'), else '2.4 km'
+  function covered(metres){
+    const m = Math.round(Number(metres) || 0), quarters = Math.round(m / 402.336);
+    if (m < 1000) return m + ' m';
+    if (Math.abs(m - quarters * 402.336) <= 2) return fmt(quarters / 4) + ' mi';
+    return fmt(Math.round(m / 100) / 10) + ' km';
+  }
+
   function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1800); }
   function fail(msg){ app.innerHTML = '<div class="state"><h2>hmm…</h2>' + msg + '</div>'; $('footer').hidden = true; }
   function recount(){
@@ -233,19 +269,33 @@ button{font:inherit}
       const lift = isLift(ex);   // +45 on a pull-up is not a 45 lb lift, and nothing multiplies seconds by weight
       for (const st of ex.sets){ n++; if (st.done){ done++; if (lift) vol += Math.round(Number(st.actual_weight || 0) * Number(st.actual_reps || 0)); } }
     }
-    state.done_count = done; state.volume_lb = vol; state.set_count = n;
+    state.done_count = done; state.set_count = n;
+    // `volume` is the total in their unit, added up as the backend adds it (each set's weight as shown × reps, to
+    // a whole number). `volume_lb` is pounds whatever the card shows, so on a kilogram card only the backend can say it.
+    if (unit() === 'lb') state.volume_lb = vol;
+    if (state.unit) state.volume = vol;
   }
 
   // ── network: optimistic everywhere; the server's answer replaces state, a failure reverts ──
+  let failed = false, touched = false;   // the last save did not go through; something was saved since the page opened
   async function api(method, path, body){
-    inflight++;
+    inflight++; saved();
     try {
       const res = await fetch(API + path, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.ok){ toast((data && data.error) || 'couldn’t save — try again'); return null; }
+      if (!res.ok || !data || !data.ok){ failed = true; toast((data && data.error) || 'couldn’t save — try again'); return null; }
+      failed = false; touched = true;
       return data;
-    } catch (e) { toast('offline — will retry on the next refresh'); return null; }
-    finally { inflight--; }
+    } catch (e) { failed = true; toast('offline — will retry on the next refresh'); return null; }
+    finally { inflight--; saved(); }
+  }
+  // Every tap is saved as it is made, so the bar does not offer a save: it says where things stand. Nothing is
+  // said on a card nobody has touched. Tapping the word says how to leave (a page cannot close the sheet it is in).
+  function saved(){
+    const el = $('save'), closed = !state || state.session.status === 'done';
+    const text = inflight ? 'saving…' : failed ? 'not saved' : (touched || (state && state.done_count > 0)) ? 'saved' : '';
+    el.textContent = text; el.classList.toggle('bad', !inflight && failed);
+    el.style.display = closed || !text ? 'none' : 'inline-block';
   }
   // `held` (the hold timer, stopped early): the set is done and these are the seconds it was really held for.
   async function toggle(st, held){
@@ -325,13 +375,25 @@ button{font:inherit}
     render();
   }
   let swapping = null;   // exercise slug with the swap form open
+  let menu = null;       // exercise slug whose swap / remove are out (the button at the right of its name)
+  let hint = null;       // whether this opening of the card says how it works: decided once, so the line never jumps away under a thumb
+  let unitAsk = null;    // the unit just tapped in the switch, until the backend answers
+  // The switch asks, the backend converts: the page never relabels a number it was sent in the other unit.
+  async function setUnit(u){
+    if (u === unit() || unitAsk || inflight) return;
+    editing = null; adding = false; swapping = null; unitAsk = u; render();
+    const data = await api('POST', '/card/api/unit', { unit: u });
+    unitAsk = null;
+    if (data) state = data;
+    render();
+  }
   // The kind picked in each form's "a set is:" chooser (null = weight × reps). Forgotten when the form is opened
   // by hand; kept when a refused add brings the form back, so they do not have to pick again.
   let addKind = null, swapKind = null;
   // `body` for both: { name, weight, reps, sets } as always, plus kind / seconds / distance_m / detail when a kind was chosen (setBoxes).
   async function swapExercise(ex, body){
     const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/swap', body);
-    if (data){ swapping = null; state = data; toast('swapped'); }
+    if (data){ swapping = null; menu = null; state = data; toast('swapped'); }
     render();
   }
   async function addExercise(body){
@@ -365,9 +427,9 @@ button{font:inherit}
       const typed = {}; for (const key in box) typed[key] = box[key].value;   // what was typed stays when the boxes change
       nums3.textContent = ''; box = {};
       const k = kind || 'load';
-      if (k === 'load') mk('weight', 'lb', '', 'decimal');
-      if (k === 'added') mk('weight', '+lb', '', 'decimal');
-      if (k === 'hold'){ mk('seconds', 'sec', '', 'numeric'); mk('weight', '+lb', '', 'decimal').placeholder = 'optional'; }
+      if (k === 'load') mk('weight', unit(), '', 'decimal');
+      if (k === 'added') mk('weight', '+' + unit(), '', 'decimal');
+      if (k === 'hold'){ mk('seconds', 'sec', '', 'numeric'); mk('weight', '+' + unit(), '', 'decimal').placeholder = 'optional'; }
       if (k === 'dist'){
         mk('distance_m', 'metres', '', 'decimal');
         // a text box, so the phone's keyboard has a colon: '1:32', or plain seconds
@@ -421,8 +483,11 @@ button{font:inherit}
     const inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.value = fmt(value);
     const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+';
     const set = (v) => { v = Math.max(min, Math.round(v * 100) / 100); inp.value = fmt(v); onchange(v); };
-    minus.addEventListener('click', (e) => { e.stopPropagation(); set(Number(inp.value || 0) - step); });
-    plus.addEventListener('click', (e) => { e.stopPropagation(); set(Number(inp.value || 0) + step); });
+    // − and + go to the next multiple of the step, so a number between two (61 kg, which is 135 lb) lands on one a
+    // gym loads (60, 62.5) in one tap. From a multiple this is the step itself, as it always was.
+    const at = () => Number(inp.value || 0) / step;
+    minus.addEventListener('click', (e) => { e.stopPropagation(); set(Math.ceil(at() - 1 - 1e-9) * step); });
+    plus.addEventListener('click', (e) => { e.stopPropagation(); set(Math.floor(at() + 1 + 1e-9) * step); });
     inp.addEventListener('input', () => onchange(Number(inp.value || 0)));
     inp.addEventListener('click', (e) => e.stopPropagation());
     ctl.appendChild(minus); ctl.appendChild(inp); ctl.appendChild(plus);
@@ -430,7 +495,7 @@ button{font:inherit}
     return { el: wrap, input: inp };
   }
 
-  function medal(msg, small){
+  function medal(msg){
     const m = document.createElement('span'); m.className = 'medal'; m.textContent = 'PR'; m.title = msg || 'PR';
     m.addEventListener('click', (e) => { e.stopPropagation(); if (msg) toast(msg); });
     return m;
@@ -511,15 +576,17 @@ button{font:inherit}
   // The steppers a set of this kind is edited with: [field, label, step]. A hold has its weight stepper only when
   // the set carries weight. (dist is not here: its one number, the time, is edited as min and sec.)
   function editFields(kind, st){
+    const u = unit(), step = STEP[u];
     if (kind === 'reps') return [['reps', 'reps', 1]];
-    if (kind === 'added') return [['weight', '+lb', 2.5], ['reps', 'reps', 1]];
-    if (kind === 'hold') return (Number(st.planned_weight) > 0 || Number(st.actual_weight) > 0) ? [['seconds', 'sec', 1], ['weight', '+lb', 2.5]] : [['seconds', 'sec', 1]];
-    return [['weight', 'lb', 5], ['reps', 'reps', 1]];
+    if (kind === 'added') return [['weight', '+' + u, step.added], ['reps', 'reps', 1]];
+    if (kind === 'hold') return (Number(st.planned_weight) > 0 || Number(st.actual_weight) > 0) ? [['seconds', 'sec', 1], ['weight', '+' + u, step.added]] : [['seconds', 'sec', 1]];
+    return [['weight', u, step.load], ['reps', 'reps', 1]];
   }
   function patchRow(ex, st){
     const row = rowEls.get(st.id); if (!row) return render();
     row.classList.toggle('done', !!st.done);
     row.classList.toggle('editing', editing === st.id);
+    row.classList.toggle('next', st.id === upNext());
     const nums = row.querySelector('.nums');
     nums.firstChild.textContent = rowText(ex, st);
     nums.classList.toggle('edited', !!st.edited);
@@ -532,7 +599,9 @@ button{font:inherit}
   // detail, whether rows have a timer, the kinds the forms offer). When a refresh changes any of it, patch()
   // rebuilds. A state with none of those keys gives the same string every time.
   let drawn = '';
-  const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds,
+  // The first set not yet done, in the card's order: its ring is blue, so a glance mid-session finds the place.
+  const upNext = () => { if (state.session.status === 'done') return null; for (const ex of state.exercises) for (const st of ex.sets) if (!st.done && !st.ghost && !ex.ghost) return st.id; return null; };
+  const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds, state.unit,
                                       state.exercises.filter((ex) => ex.kind || ex.detail).map((ex) => [ex.slug, ex.kind, ex.detail])]);
   function patch(){
     if (!state) return;
@@ -547,14 +616,36 @@ button{font:inherit}
   function footer(){
     const s = state.session, closed = s.status === 'done', any = state.done_count > 0;
     $('footer').hidden = false;
-    $('save').style.display = closed ? 'none' : 'inline-block';
-    // lb is what the weight × reps rows moved. A card that has kinds and no such row (a hangboard day) has no
-    // pounds to show, and "0 lb" would read as nothing done: it counts sets instead.
-    const lifts = state.exercises.some(isLift) || !state.exercises.some((ex) => ex.kind);
-    const sum = lifts ? state.volume_lb.toLocaleString() + ' lb' : state.done_count + (state.done_count === 1 ? ' set' : ' sets');
-    if (closed){ $('vol').innerHTML = '<b>' + sum + '</b> · done'; $('slide').classList.remove('show'); }
-    else { $('vol').innerHTML = any ? ('<b>' + sum + '</b> so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
+    saved();
+    const sum = total().map((t) => '<b>' + t + '</b>').join(' · ');
+    if (closed){ $('vol').innerHTML = sum + ' · done'; $('slide').classList.remove('show'); }
+    else { $('vol').innerHTML = any ? (sum + ' so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
     room();
+  }
+  // What the session adds up to, in the measure of the work that was done: pounds (or kilograms) moved by
+  // weight × reps rows, the distance covered, the seconds held, the reps of body-weight rows. Each is named, the
+  // first two that have anything in them are shown, in the order their rows come on the card. When none has
+  // anything (a card of rows this page does not know), it counts sets. A card with no kinds at all is a lifter's
+  // as it always was: pounds, even "0 lb".
+  function total(){
+    const sum = {}, order = [];
+    const add = (name, n) => { if (!(name in sum)){ sum[name] = 0; order.push(name); } sum[name] += Number(n) || 0; };
+    for (const ex of state.exercises){
+      const k = kindOf(ex);
+      for (const st of ex.sets){
+        if (k === 'load') add('moved', 0);
+        if (!st.done) continue;
+        if (k === 'dist') add('far', st.actual_distance_m ?? st.planned_distance_m);
+        if (k === 'hold') add('held', st.actual_seconds ?? st.planned_seconds);
+        if (k === 'reps' || k === 'added') add('reps', st.actual_reps ?? st.planned_reps);
+      }
+    }
+    const moved = state.unit ? state.volume : state.volume_lb;
+    if (!state.exercises.some((ex) => ex.kind)) return [(Number(moved) || 0).toLocaleString() + ' ' + unit()];
+    if ('moved' in sum) sum.moved = Number(moved) || 0;
+    const say = { moved: (n) => n.toLocaleString() + ' ' + unit(), far: (m) => covered(m), held: (sec) => (sec < 60 ? sec + ' s' : clock(sec)) + ' held', reps: (n) => n + (n === 1 ? ' rep' : ' reps') };
+    const parts = order.filter((name) => sum[name] > 0).slice(0, 2).map((name) => say[name](sum[name]));
+    return parts.length ? parts : [state.done_count + (state.done_count === 1 ? ' set' : ' sets')];
   }
   // The bar is fixed over the page and is two rows tall once a set is logged ("slide to finish" joins it). The card
   // keeps as much room under itself as the bar really is (--room, read by body's padding), so its end ("+ exercise")
@@ -709,56 +800,73 @@ button{font:inherit}
     const h1 = document.createElement('h1'); h1.textContent = s.template_key.replace('_',' ') + ' · ' + s.weekday;
     const prog = document.createElement('div'); prog.className = 'prog'; prog.id = 'prog'; prog.textContent = state.done_count + ' / ' + state.set_count + ' sets';
     hdr.appendChild(h1); hdr.appendChild(prog); app.appendChild(hdr);
-    // Their goal in their words, and up to three bests (already written out by the backend), right under the
-    // header: `goal …` / `best weighted pull-up +45 × 5 · dead hang 10 s`. Neither sent: nothing is drawn.
+    // Under the header, at most three quiet lines. Their goal in their words, as a quote. Their bests (up to three,
+    // written out by the backend) go where they are of use: beside the exercise each belongs to; one that has no
+    // row on today's card is kept here, on one line. And on a card nobody has touched, how it works.
     const goal = typeof state.goal === 'string' ? state.goal.trim() : '';
     const bests = Array.isArray(state.benchmarks) ? state.benchmarks.filter((b) => b && typeof b.label === 'string' && typeof b.best === 'string').slice(0, 3) : [];
-    if (goal || bests.length){
-      const aim = document.createElement('div'); aim.className = 'aim';
-      const line = (label) => { const k = document.createElement('span'); k.className = 'k'; k.textContent = label; const v = document.createElement('span'); v.className = 'v'; aim.appendChild(k); aim.appendChild(v); return v; };
-      if (goal) line('goal').textContent = goal;
-      if (bests.length){
-        const v = line('best');
-        bests.forEach((b, i) => {   // each best wraps as one piece, its dot staying on the line it ends
-          const bm = document.createElement('span'); bm.className = 'bm'; bm.textContent = b.label + ' ';
-          const num = document.createElement('b'); num.textContent = b.best; bm.appendChild(num);
-          if (i < bests.length - 1) bm.appendChild(document.createTextNode(' ·'));
-          if (i) v.appendChild(document.createTextNode(' '));
-          v.appendChild(bm);
-        });
-      }
+    const bare = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // 'Weighted Pull-Up' is 'weighted pull up'
+    const bestOf = new Map();   // exercise slug → its best
+    for (const b of bests){
+      const ex = state.exercises.find((ex) => !bestOf.has(ex.slug) && ((b.slug && b.slug === ex.slug) || bare(b.label) === bare(ex.label)));
+      if (ex) bestOf.set(ex.slug, b);
+    }
+    const others = bests.filter((b) => ![...bestOf.values()].includes(b));
+    if (goal){ const g = document.createElement('p'); g.className = 'goal'; g.textContent = goal; app.appendChild(g); }
+    if (others.length){
+      const aim = document.createElement('p'); aim.className = 'aim'; aim.appendChild(document.createTextNode('best '));
+      others.forEach((b, i) => {   // each best wraps as one piece, its dot staying on the line it ends
+        const bm = document.createElement('span'); bm.className = 'bm'; bm.textContent = b.label + ' ';
+        const num = document.createElement('b'); num.textContent = b.best; bm.appendChild(num);
+        if (i < others.length - 1) bm.appendChild(document.createTextNode(' ·'));
+        if (i) aim.appendChild(document.createTextNode(' '));
+        aim.appendChild(bm);
+      });
       app.appendChild(aim);
     }
-    if (!closed){
+    if (hint === null) hint = !closed && state.done_count === 0;
+    if (hint && !closed){
       const lead = document.createElement('p'); lead.className = 'lead';
-      lead.textContent = 'tap a set when you did it as planned. tap the numbers if it went different, or just text me.';
+      lead.textContent = 'tap a set when it’s done. tap its numbers to change them.';
       app.appendChild(lead);
     }
+    const next = upNext();
     for (const ex of state.exercises){
       const box = document.createElement('div'); box.className = 'ex' + (ex.ghost ? ' ghost' : '');
       const name = document.createElement('div'); name.className = 'name';
       const nm = document.createElement('span'); nm.textContent = ex.label;
-      const exPR = ex.sets.find((x) => x.done && x.pr);
-      if (exPR) nm.appendChild(medal(exPR.pr, true));
       name.appendChild(nm);
-      if (!closed && !ex.ghost){
+      const alive = !closed && !ex.ghost, out = alive && (menu === ex.slug || swapping === ex.slug || armed === ex.slug || hinted === ex.slug);
+      if (alive){
+        const more = document.createElement('button'); more.type = 'button'; more.className = 'more';
+        more.setAttribute('aria-label', 'swap or remove ' + ex.label); more.setAttribute('aria-expanded', out ? 'true' : 'false');
+        more.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg>';
+        more.addEventListener('click', () => { menu = out ? null : ex.slug; if (out && swapping === ex.slug) swapping = null; armed = null; hinted = null; render(); });
+        name.appendChild(more);
+      }
+      box.appendChild(name);
+      const detail = typeof ex.detail === 'string' ? ex.detail.trim() : '', best = bestOf.get(ex.slug);
+      if (detail || best){
+        const sub = document.createElement('div'); sub.className = 'sub';
+        if (detail){ const d = document.createElement('span'); d.className = 'detail'; d.textContent = detail; sub.appendChild(d); }
+        if (best){ const b = document.createElement('span'); b.className = 'best'; b.textContent = 'best '; const num = document.createElement('b'); num.textContent = best.best; b.appendChild(num); sub.appendChild(b); }
+        box.appendChild(sub);
+      }
+      if (out){
         // swap + remove are always available for every live exercise — even once a set
         // is done. Swap keeps the done sets (server-side); remove deletes the whole lift,
         // guarded by a hold with a finger and the two-tap 'remove → sure?' with a mouse/keyboard.
-        const acts = document.createElement('span'); acts.className = 'acts';
+        const acts = document.createElement('div'); acts.className = 'menu';
         const swx = document.createElement('button'); swx.type = 'button'; swx.className = 'swx'; swx.textContent = swapping === ex.slug ? 'cancel' : 'swap';
-        swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; swapKind = null; armed = null; render(); });
+        swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; menu = ex.slug; swapKind = null; armed = null; render(); });
         acts.appendChild(swx);
         const rmx = document.createElement('button'); rmx.type = 'button'; rmx.className = 'rmx' + (armed === ex.slug ? ' arm' : '') + (hinted === ex.slug ? ' hint' : '');
         rmx.textContent = armed === ex.slug ? 'sure?' : hinted === ex.slug ? 'hold to remove' : 'remove';
         holdToRemove(rmx, ex);
-        rmx.addEventListener('click', () => { if (armed === ex.slug) removeExercise(ex); else { armed = ex.slug; swapping = null; render(); setTimeout(() => { if (armed === ex.slug){ armed = null; render(); } }, 3000); } });
+        rmx.addEventListener('click', () => { if (armed === ex.slug) removeExercise(ex); else { armed = ex.slug; menu = ex.slug; swapping = null; render(); setTimeout(() => { if (armed === ex.slug){ armed = null; render(); } }, 3000); } });
         acts.appendChild(rmx);
-        name.appendChild(acts);
+        box.appendChild(acts);
       }
-      box.appendChild(name);
-      const detail = typeof ex.detail === 'string' ? ex.detail.trim() : '';
-      if (detail){ const d = document.createElement('div'); d.className = 'detail'; d.textContent = detail; box.appendChild(d); }
       if (swapping === ex.slug){
         const remaining = ex.sets.filter((x) => !x.done).length;
         const f = document.createElement('form'); f.className = 'swap';
@@ -774,7 +882,7 @@ button{font:inherit}
       const kind = kindOf(ex), plain = !knows(kind), clocked = timerOn(ex);
       for (const st of ex.sets){
         const row = document.createElement('div');
-        row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '');
+        row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '') + (st.id === next ? ' next' : '');
         row.dataset.set = st.id;
         const nums = document.createElement('span'); nums.className = 'nums' + (plain ? ' plain' : '') + (st.edited ? ' edited' : '');
         nums.innerHTML = '<span></span><span class="dot"></span>'; nums.firstChild.textContent = rowText(ex, st);
@@ -808,7 +916,7 @@ button{font:inherit}
             // A reps row can be given weight, so weighted push-ups are not a dead end: "+ add weight" gives way to the
             // stepper an added-weight row has. Nothing is sent until they save, and only a weight above 0 is sent;
             // the backend then makes the exercise `added` and the card redraws from its answer (the kind is its call).
-            const weight = () => { vals.actual_weight = Number(st.actual_weight ?? st.planned_weight) || 0; return stepper('+lb', vals.actual_weight, 2.5, 0, (v) => vals.actual_weight = v).el; };
+            const weight = () => { vals.actual_weight = Number(st.actual_weight ?? st.planned_weight) || 0; return stepper('+' + unit(), vals.actual_weight, STEP[unit()].added, 0, (v) => vals.actual_weight = v).el; };
             if (Number(st.actual_weight ?? st.planned_weight) > 0) ed.appendChild(weight());
             else {
               const aw = document.createElement('button'); aw.type = 'button'; aw.className = 'addw'; aw.textContent = '+ add weight';
@@ -866,6 +974,18 @@ button{font:inherit}
       ax.appendChild(open); ax.appendChild(form); app.appendChild(ax);
       if (adding) setTimeout(() => nameIn.focus(), 0);
     }
+    if (!closed && (state.unit === 'lb' || state.unit === 'kg')){
+      const units = document.createElement('div'); units.className = 'units';
+      const lbl = document.createElement('span'); lbl.id = 'unitslbl'; lbl.textContent = 'weights in'; units.appendChild(lbl);
+      const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-labelledby', 'unitslbl');
+      for (const u of ['lb', 'kg']){
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.unit = u; b.textContent = u; b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', (unitAsk || state.unit) === u ? 'true' : 'false');
+        b.addEventListener('click', () => setUnit(u));
+        seg.appendChild(b);
+      }
+      units.appendChild(seg); app.appendChild(units);
+    }
     if (closed){ const line = document.createElement('div'); line.className = 'doneline'; line.textContent = 'logged. the summary’s in your thread.'; app.appendChild(line); }
     footer();
     window.scrollTo(0, y);
@@ -889,9 +1009,9 @@ button{font:inherit}
       if (data && data.ok && data.updated_at !== state.updated_at){ state = data; patch(); }
     } catch (e) {}
   }
-  // save: every tap already persisted; this confirms it. A page can't dismiss the
-  // extension's sheet, so the toast says how.
-  $('save').addEventListener('click', () => { if (inflight) toast('saving…'); else toast('saved — swipe down to close'); });
+  // The word in the bar: every tap is already saved, so a tap on it only says where things stand. A page can't
+  // dismiss the extension's sheet, so "saved" says how to leave.
+  $('save').addEventListener('click', () => toast(inflight ? 'saving…' : failed ? 'that didn’t save. try it again.' : 'saved — swipe down to close'));
 
   // slide to finish
   async function finish(){
@@ -908,7 +1028,7 @@ button{font:inherit}
     knob.addEventListener('pointermove', (e) => { if (!dragging) return; const p = pos(e.clientX); knob.style.left = (3 + p) + 'px'; fill.style.width = (p + 26) + 'px'; });
     knob.addEventListener('pointerup', (e) => { if (!dragging) return; dragging = false; sl.classList.remove('drag'); const p = pos(e.clientX); knob.style.left = ''; fill.style.width = ''; if (p >= max * 0.85) finish(); });
     knob.addEventListener('pointercancel', () => { dragging = false; sl.classList.remove('drag'); knob.style.left = ''; fill.style.width = ''; });
-    sl.addEventListener('click', (e) => { if (e.target === knob) return; toast('drag the knob across to finish · tap save to keep going'); });
+    sl.addEventListener('click', (e) => { if (e.target === knob) return; toast('drag the knob across to finish'); });
   })();
 
   if (!TOKEN) fail('no session in this link.'); else load();

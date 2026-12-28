@@ -77,7 +77,16 @@ function recalc(state) {
     done++;
     if (isLift(ex)) vol += Math.round((s.actual_weight || 0) * (s.actual_reps || 0));
   }
-  state.volume_lb = vol; state.done_count = done; state.set_count = n;
+  state.done_count = done; state.set_count = n;
+  if (state.unit !== 'kg') state.volume_lb = vol;      // pounds stay pounds; this stub does not keep both
+  if ('unit' in state) state.volume = vol;             // the total in their unit (card_page.py: `volume`; each set to a whole number, a half goes up)
+}
+// An exercise's swap and remove wait behind the button at the right of its name (2026-12-28): this brings them out
+// (or leaves them out) and gives back the exercise's block.
+export function out(c, label) {
+  const box = () => [...c.document.querySelectorAll('.ex')].find((b) => b.querySelector('.name span').textContent.startsWith(label));
+  if (!box().querySelector('.swx')) box().querySelector('.more').click();
+  return box();
 }
 const FIELDS = ['weight', 'reps', 'seconds', 'distance_m'];
 function answer(state, method, path, body, ids) {
@@ -125,6 +134,11 @@ function answer(state, method, path, body, ids) {
     state.exercises = state.exercises.filter((x) => x.slug !== decodeURIComponent(lift[1]));
   } else if (method === 'POST' && path === '/card/api/finish') {
     state.session.status = 'done';
+  } else if (method === 'POST' && path === '/card/api/unit' && body && 'unit' in state && state.unit !== body.unit) {
+    // the backend converts every weight it sends: here to the nearest half kilogram, and back to the nearest 5 lb
+    const to = body.unit === 'kg' ? (w) => Math.round(w / 2.20462262 * 2) / 2 : (w) => Math.round(w * 2.20462262 / 5) * 5;
+    for (const ex of state.exercises) for (const s of ex.sets) for (const k of ['planned_weight', 'actual_weight']) if (typeof s[k] === 'number') s[k] = to(s[k]);
+    state.unit = body.unit;
   }
   if (method !== 'GET') recalc(state);
 }

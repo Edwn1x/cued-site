@@ -3,11 +3,11 @@
 // Without `state.kinds` the forms are the three boxes there always were. Red-first.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boot, fixture, climber } from './harness.mjs';
+import { out, boot, fixture, climber } from './harness.mjs';
 
 const exBox = (c, label) => [...c.document.querySelectorAll('.ex')].find((b) => b.querySelector('.name span').firstChild.textContent === label);
 const addForm = (c) => { c.document.querySelector('.addex .open').click(); return c.document.querySelector('.addex form'); };
-const swapForm = (c, label) => { exBox(c, label).querySelector('.swx').click(); return exBox(c, label).querySelector('form.swap'); };
+const swapForm = (c, label) => { out(c, label).querySelector('.swx').click(); return exBox(c, label).querySelector('form.swap'); };
 const labels = (form) => [...form.querySelectorAll('.nums3 label')].map((l) => l.firstChild.textContent);
 const field = (form, label) => [...form.querySelectorAll('.nums3 label')].find((l) => l.firstChild.textContent === label).querySelector('input');
 const options = (form) => [...form.querySelectorAll('.kinds .kind')].map((b) => b.textContent);
