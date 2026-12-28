@@ -36,7 +36,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .btn,.stepper button,.addset,.addex .open,.rmx,.medal,.swipeact{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font-family:var(--f-msg);-webkit-font-smoothing:antialiased;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 96px);-webkit-user-select:none;user-select:none}
+body{font-family:var(--f-msg);-webkit-font-smoothing:antialiased;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 18px var(--room, calc(env(safe-area-inset-bottom) + 96px));-webkit-user-select:none;user-select:none}
 button{font:inherit}
 .hdr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 6px}
 .hdr h1{font-family:var(--f-header);font-weight:400;font-size:30px;line-height:1.05;letter-spacing:-.01em;margin:0;text-transform:lowercase}
@@ -554,7 +554,13 @@ button{font:inherit}
     const sum = lifts ? state.volume_lb.toLocaleString() + ' lb' : state.done_count + (state.done_count === 1 ? ' set' : ' sets');
     if (closed){ $('vol').innerHTML = '<b>' + sum + '</b> · done'; $('slide').classList.remove('show'); }
     else { $('vol').innerHTML = any ? ('<b>' + sum + '</b> so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
+    room();
   }
+  // The bar is fixed over the page and is two rows tall once a set is logged ("slide to finish" joins it). The card
+  // keeps as much room under itself as the bar really is (--room, read by body's padding), so its end ("+ exercise")
+  // is never under the bar. A bar not laid out yet measures 0 and changes nothing: the stylesheet's floor stands.
+  function room(){ const h = $('footer').offsetHeight; if (h) document.documentElement.style.setProperty('--room', (h + 18) + 'px'); }
+  if (window.ResizeObserver) new ResizeObserver(room).observe($('footer'));   // and when anything else resizes it (a font landing, a turned phone)
 
   // ── the hold timer (only when state.timer === true: an open card's hold rows) ──
   // Hangboard sessions run on a clock, and a chalky hand is bad at small taps. Each hold row not yet done has a
@@ -689,6 +695,7 @@ button{font:inherit}
     btn.textContent = counting ? 'stop' : 'start';
     btn.hidden = !(counting || (!st.done && !(timing && timing.hold !== null) && holdOf(st) > 0));
   }
+
 
   function render(){
     if (!state) return;
