@@ -72,6 +72,7 @@ const isLift = (ex) => !ex.kind || ex.kind === 'load';
 function recalc(state) {
   let vol = 0, done = 0, n = 0;
   for (const ex of state.exercises) for (const s of ex.sets) {
+    if (s.warmup) continue;   // a warm-up counts nowhere (workouts/warmups.py)
     n++;
     if (!s.done) continue;
     done++;
@@ -92,6 +93,7 @@ const FIELDS = ['weight', 'reps', 'seconds', 'distance_m'];
 function answer(state, method, path, body, ids) {
   const one = path.match(/^\/card\/api\/set\/(-?\d+)$/);
   const lift = path.match(/^\/card\/api\/exercise\/([^/]+)(\/swap)?$/);
+  const warmups = path.match(/^\/card\/api\/exercise\/([^/]+)\/warmups$/);
   const timed = 'kinds' in state;   // the build is on for them: rows carry seconds and metres
   const rowsFor = (n, b) => Array.from({ length: n }, (_, i) => {
     const s = timed ? kset(ids.next++, { w: Number(b.weight || 0), r: Number(b.reps || 0), s: b.seconds ?? null, m: b.distance_m ?? null })
@@ -108,6 +110,7 @@ function answer(state, method, path, body, ids) {
   } else if (method === 'POST' && one && body) {
     for (const ex of state.exercises) for (const s of ex.sets) if (s.id === Number(one[1])) {
       for (const f of FIELDS) if (body['actual_' + f] !== undefined && body['actual_' + f] !== null && ('planned_' + f) in s) s['actual_' + f] = Number(body['actual_' + f]);
+      if (typeof body.warmup === 'boolean' && state.warmups === true) { if (body.warmup) s.warmup = true; else delete s.warmup; }
       if ('done' in body) {
         s.done = !!body.done;
         for (const f of FIELDS) if (('planned_' + f) in s) s['actual_' + f] = s.done ? (s['actual_' + f] ?? s['planned_' + f]) : null;
@@ -117,9 +120,22 @@ function answer(state, method, path, body, ids) {
       if (ex.kind === 'reps' && Number(body.actual_weight) > 0) { ex.kind = 'added'; s.text = '+' + Number(s.actual_weight) + ' × ' + (s.actual_reps ?? s.planned_reps); }
     }
   } else if (method === 'POST' && path === '/card/api/set' && body) {
-    const ex = state.exercises.find((x) => x.slug === body.exercise), last = ex && ex.sets[ex.sets.length - 1];
+    const ex = state.exercises.find((x) => x.slug === body.exercise), mine = ex ? ex.sets.filter((s) => !s.warmup) : [];
+    const last = ex && (mine[mine.length - 1] || ex.sets[ex.sets.length - 1]);   // one more working set
     if (last) ex.sets.push({ ...last, id: ids.next++, index: last.index + 1, done: false, edited: false, pr: null,
                              ...Object.fromEntries(FIELDS.filter((f) => ('actual_' + f) in last).map((f) => ['actual_' + f, null])) });
+  } else if (method === 'POST' && warmups && body && state.warmups === true) {
+    // a ramp in front of the working sets (the backend's numbers are its own; these are only lighter, in order)
+    const ex = state.exercises.find((x) => x.slug === decodeURIComponent(warmups[1]));
+    if (ex) {
+      ex.sets = ex.sets.filter((s) => !(s.warmup && !s.done));
+      const first = ex.sets.find((s) => !s.warmup), n = body.sets ?? 2, w = first ? Number(first.planned_weight) : 0;
+      const ramp = Array.from({ length: n }, (_, i) => {
+        const s = set(ids.next++, Math.max(5, Math.round((w * (0.4 + 0.45 * i / Math.max(1, n - 1))) / 5) * 5), [8, 5, 3, 2][i], false, { warmup: true });
+        s.index = i - n; return s;
+      });
+      ex.sets = [...ex.sets.filter((s) => s.warmup), ...ramp, ...ex.sets.filter((s) => !s.warmup)];
+    }
   } else if (method === 'POST' && path === '/card/api/exercise' && body) {
     state.exercises.push(lifted(body, Math.max(1, Number(body.sets) || 3)));
   } else if (method === 'POST' && lift && lift[2] && body) {

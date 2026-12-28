@@ -71,6 +71,12 @@ button{font:inherit}
 .ex .menu{display:flex;gap:8px;padding:0 16px 12px}
 .ex .menu .rmx,.ex .menu .swx{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:14px;cursor:pointer}
 .ex .menu .rmx{color:var(--error)}
+/* warm-ups (2026-12-28): a quiet word on the row, and the menu's first button. They count nowhere. */
+.ex .menu .wux{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:14px;cursor:pointer}
+.row.warm .nums{color:var(--ink-2,var(--ink-3));font-weight:400}
+.nums .wtag{font-size:12px;font-weight:500;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.edit .wu{align-self:flex-start;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:14px;cursor:pointer;touch-action:manipulation}
+.edit .wu[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ex .menu .rmx.arm{font-weight:600}
 /* hold to confirm (2026-12-16): with a finger, 'remove' is a hold — a red fill sweeps under the word for HOLD_MS
    and the lift goes when it completes; lifting early only says 'hold to remove'. No long-press menu or selection. */
@@ -269,6 +275,11 @@ button{font:inherit}
   const knows = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);
   const kindOf = (ex) => (typeof ex.kind === 'string' && ex.kind) ? ex.kind : 'load';
   const isLift = (ex) => kindOf(ex) === 'load';   // only a weight × reps row moves pounds
+  // Warm-ups (2026-12-28), for someone the backend sends `warmups: true` for: a set it marks `warmup` is ticked like
+  // any set and counted nowhere (not in the count at the top, the total, or a folded lift's line).
+  const warmOn = () => !!state && state.warmups === true;
+  const work = (ex) => ex.sets.filter((st) => !st.warmup);
+  const warmsLeft = (ex) => ex.sets.some((st) => st.warmup && !st.done && !st.ghost);
   // ── pounds or kilograms (2026-12-28) ──
   // The backend keeps each person's choice and does every conversion: with `state.unit` in the state, every weight
   // the page is sent is already in that unit and every weight it sends back is read in it. The page names the
@@ -340,7 +351,7 @@ button{font:inherit}
     let done = 0, vol = 0, n = 0;
     for (const ex of state.exercises){
       const lift = isLift(ex);   // +45 on a pull-up is not a 45 lb lift, and nothing multiplies seconds by weight
-      for (const st of ex.sets){ n++; if (st.done){ done++; if (lift) vol += Math.round(Number(st.actual_weight || 0) * Number(st.actual_reps || 0)); } }
+      for (const st of ex.sets){ if (st.warmup) continue; n++; if (st.done){ done++; if (lift) vol += Math.round(Number(st.actual_weight || 0) * Number(st.actual_reps || 0)); } }
     }
     state.done_count = done; state.set_count = n;
     // `volume` is the total in their unit, added up as the backend adds it (each set's weight as shown × reps, to
@@ -440,8 +451,8 @@ button{font:inherit}
   }
   async function addSet(ex){
     ex = curEx(ex);
-    const last = ex.sets[ex.sets.length - 1];
-    const ghost = { id: tmpId--, index: ex.sets.length, planned_weight: last ? last.planned_weight : 0, planned_reps: last ? last.planned_reps : 0,
+    const mine = work(ex), last = mine[mine.length - 1] || ex.sets[ex.sets.length - 1];   // one more working set, never another warm-up
+    const ghost = { id: tmpId--, index: mine.length, planned_weight: last ? last.planned_weight : 0, planned_reps: last ? last.planned_reps : 0,
                     actual_weight: null, actual_reps: null, done: false, edited: false, pr: null, ghost: true };
     if (last) for (const k of ['planned_seconds', 'planned_distance_m', 'text']) if (k in last) ghost[k] = last[k];   // a hold's next set is drawn as a hold
     ex.sets.push(ghost); recount(); render();
@@ -496,6 +507,24 @@ button{font:inherit}
   // by hand; kept when a refused add brings the form back, so they do not have to pick again.
   let addKind = null, swapKind = null;
   // `body` for both: { name, weight, reps, sets } as always, plus kind / seconds / distance_m / detail when a kind was chosen (setBoxes).
+  // The ··· menu's "warm-ups": the backend puts a ramp in front of the working sets (or, with sets: 0, takes the
+  // ones not done yet off). It writes the numbers, so the card waits for its answer.
+  async function warmUp(ex){
+    ex = curEx(ex);
+    const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/warmups', warmsLeft(ex) ? { sets: 0 } : {});
+    if (data){ menu = null; take(data); }
+    render();
+  }
+  // A set marked a warm-up, or a working set again, from its edit panel.
+  async function markWarm(st, on){
+    st = cur(st);
+    const before = { ...st };
+    if (on) st.warmup = true; else delete st.warmup;
+    editing = null; recount(); render();
+    const data = await api('POST', '/card/api/set/' + st.id, { warmup: on });
+    if (data) take(data); else { for (const k of Object.keys(st)) if (!(k in before)) delete st[k]; Object.assign(st, before); recount(); }
+    render();
+  }
   async function swapExercise(ex, body){
     const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/swap', body);
     if (data){ swapping = null; menu = null; take(data); toast('swapped'); }
@@ -709,7 +738,8 @@ button{font:inherit}
   const upNext = () => { if (state.session.status === 'done') return null; for (const ex of state.exercises) for (const st of ex.sets) if (!st.done && !st.ghost && !ex.ghost) return st.id; return null; };
   const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds, state.unit, state.session.title,
                                       state.exercises.filter((ex) => ex.kind || ex.detail || ex.last || ex.rest_seconds).map((ex) => [ex.slug, ex.kind, ex.detail, ex.last, ex.rest_seconds]),
-                                      state.exercises.filter((ex) => folded && folded.has(ex.slug)).map((ex) => [ex.slug, finished(ex), ex.sets.length, ex.sets.some((st) => st.pr)])]);
+                                      state.exercises.filter((ex) => folded && folded.has(ex.slug)).map((ex) => [ex.slug, finished(ex), ex.sets.length, ex.sets.some((st) => st.pr)]),
+                                      ...(warmOn() ? [state.exercises.map((ex) => ex.sets.filter((st) => st.warmup).map((st) => st.id))] : [])]);
   // The count at the top. For people the build is on for it says whichever number is smaller, the one that moves:
   // sets done in the first half, sets left in the second. A finished card says what was done of what was planned.
   function progress(){
@@ -813,7 +843,10 @@ button{font:inherit}
   // the rest the coach planned after a set of this exercise: whole seconds from 5 to 600, else none
   const restOf = (ex) => (ex && typeof ex.rest_seconds === 'number' && ex.rest_seconds >= 5 && ex.rest_seconds <= 600) ? Math.round(ex.rest_seconds) : null;
   // the rest after `st`, begun at `t0`; none when no other set is left to do
+  // A warm-up with another warm-up still to do starts none: they go one after another, and the rest comes after the
+  // last of them (StrongLifts does the same).
   const resting = (st, t0) => state.exercises.some((ex) => !ex.ghost && ex.sets.some((x) => x !== st && !x.done && !x.ghost))
+    && !(st.warmup && exOf(st.id) && exOf(st.id).sets.some((x) => x !== st && x.warmup && !x.done && !x.ghost))
     ? { id: st.id, hold: null, t0, rest: restOf(exOf(st.id)) } : null;
   // Where the clock is: `wait` (resting toward a hold the page will start), `ready` (its last READY_S seconds),
   // `hold`, `rest` (after a set: `up` seconds counted, or `left` of a planned rest) and `over` (a planned rest run out).
@@ -1117,7 +1150,8 @@ button{font:inherit}
         const f = document.createElement('button'); f.type = 'button'; f.className = 'fold'; f.setAttribute('aria-expanded', 'false');
         const fn = document.createElement('span'); fn.className = 'fname'; fn.textContent = ex.label; f.appendChild(fn);
         if (ex.sets.some((st) => st.pr)){ const m = document.createElement('span'); m.className = 'medal'; m.textContent = 'PR'; f.appendChild(m); }
-        const fs = document.createElement('span'); fs.className = 'fsum'; fs.textContent = ex.sets.length + (ex.sets.length === 1 ? ' set' : ' sets'); f.appendChild(fs);
+        const nw = work(ex).length || ex.sets.length;   // its working sets: the warm-ups are not what it was
+        const fs = document.createElement('span'); fs.className = 'fsum'; fs.textContent = nw + (nw === 1 ? ' set' : ' sets'); f.appendChild(fs);
         const ck = document.createElement('span'); ck.className = 'fcheck'; ck.setAttribute('aria-hidden', 'true'); f.appendChild(ck);
         f.addEventListener('click', () => { folded.delete(ex.slug); opened.add(ex.slug); render(); });
         box.appendChild(f); app.appendChild(box);
@@ -1151,6 +1185,12 @@ button{font:inherit}
         // is done. Swap keeps the done sets (server-side); remove deletes the whole lift,
         // guarded by a hold with a finger and the two-tap 'remove → sure?' with a mouse/keyboard.
         const acts = document.createElement('div'); acts.className = 'menu';
+        if (warmOn() && isLift(ex) && work(ex).some((st) => Number(st.actual_weight ?? st.planned_weight) > 0)){
+          const wux = document.createElement('button'); wux.type = 'button'; wux.className = 'wux';
+          wux.textContent = warmsLeft(ex) ? 'no warm-ups' : 'warm-ups';
+          wux.addEventListener('click', () => warmUp(ex));
+          acts.appendChild(wux);
+        }
         const swx = document.createElement('button'); swx.type = 'button'; swx.className = 'swx'; swx.textContent = swapping === ex.slug ? 'cancel' : 'swap';
         swx.addEventListener('click', () => { swapping = swapping === ex.slug ? null : ex.slug; menu = ex.slug; swapKind = null; armed = null; render(); });
         acts.appendChild(swx);
@@ -1176,10 +1216,12 @@ button{font:inherit}
       const kind = kindOf(ex), plain = !knows(kind), timed = timerOn(ex);
       for (const st of ex.sets){
         const row = document.createElement('div');
-        row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '') + (st.id === next ? ' next' : '');
+        const wu = warmOn() && !!st.warmup;
+        row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '') + (st.id === next ? ' next' : '') + (wu ? ' warm' : '');
         row.dataset.set = st.id;
         const nums = document.createElement('span'); nums.className = 'nums' + (plain ? ' plain' : '') + (st.edited ? ' edited' : '');
         nums.innerHTML = '<span></span><span class="dot"></span>'; nums.firstChild.textContent = rowText(ex, st);
+        if (wu){ const t = document.createElement('span'); t.className = 'wtag'; t.textContent = 'warm-up'; nums.insertBefore(t, nums.children[1]); }
         drawPace(nums, ex, st);
         if (st.pr && st.done) nums.appendChild(medal(st.pr));
         const circle = document.createElement('span'); circle.className = 'circle';
@@ -1217,6 +1259,13 @@ button{font:inherit}
               aw.addEventListener('click', (e) => { e.stopPropagation(); aw.replaceWith(weight()); });
               ed.appendChild(aw);
             }
+          }
+          if (warmOn() && kind === 'load'){
+            const on = !!st.warmup;
+            const wb = document.createElement('button'); wb.type = 'button'; wb.className = 'wu'; wb.textContent = 'warm-up';
+            wb.setAttribute('aria-pressed', on ? 'true' : 'false');
+            wb.addEventListener('click', (e) => { e.stopPropagation(); markWarm(st, !on); });
+            ed.appendChild(wb);
           }
           const acts = document.createElement('div'); acts.className = 'acts';
           const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'remove set';
