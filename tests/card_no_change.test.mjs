@@ -6,6 +6,10 @@
 // scene (card_scenes.mjs walks them and says how the file is made). This holds today's card.html to it. A failure
 // here means lifters would see a change: fix the page, or, if the change is meant for them, re-make the snapshot
 // and read its diff.
+//
+// Re-made once since, on 2026-12-28, from that same page with the bottom-bar fix (the bar no longer covers the end
+// of the card, card_footer_room.test.mjs), which is a change for everyone and is in this branch too. Every scene
+// came out the same; one style rule differs, the room `body` leaves under the card.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
