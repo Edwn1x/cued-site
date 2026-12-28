@@ -10,6 +10,11 @@
 //   - re-made the same day for the redesign (the founder's ask: less clutter, better-made cards), which changes
 //     the card for everyone. What a lifter's card DRAWS is the redesigned card; what it SENDS did not change by a
 //     byte in any of the 25 scenes, compared one by one. One scene was added, the swap / remove button.
+//   - re-made once more that day after the research pass. For a lifter every one of the 26 scenes draws and sends
+//     exactly what it did (compared one by one: no frame, no input, no request differs). Only style rules moved:
+//     a row is 60 px tall and its ring 34 px (the tick is a bigger target), the dot between the pieces of the line
+//     under an exercise name is one rule for all of them, and the row's own clock face is gone (the count is in the
+//     bottom bar, on cards that keep time). Everything else that was added styles pieces a lifter's card has none of.
 // A failure here means lifters would see a change: fix the page, or, if the change is meant for them, re-make the
 // snapshot and read its diff.
 import { test } from 'node:test';

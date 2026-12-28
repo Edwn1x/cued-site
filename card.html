@@ -28,6 +28,7 @@
   --bg:#FBF6F1; --ink:#0B0B0C; --ink-2:#5A5A60; --ink-3:#6B6B73; --line:#E8DCCF; --fill:#EFE3D7; --card:#FFFFFF; --error:#C03030; --del:#C03030;
   /* inside a white exercise block: its hairlines, its controls, the ring of a set not yet done; the PR chip */
   --hair:#F1E8DF; --ctl:#F6EEE6; --ring:#9A938C; --gold:#E0A81C; --gold-ink:#1A1200;
+  --hold:#006EFD;   /* the bar while a hold counts: the brand blue in light and dark, the one white reads on at 4.5:1 */
   --f-header:'Hedvig Letters Serif', Georgia, 'Times New Roman', serif;
   --f-msg:'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
@@ -66,7 +67,7 @@ button{font:inherit}
 .ex .more svg{width:20px;height:20px;fill:currentColor}
 .ex .more[aria-expanded=true]{background:var(--ctl);color:var(--ink)}
 .ex .sub{display:flex;flex-wrap:wrap;margin-top:-8px;padding:0 16px 10px;font-size:13px;line-height:1.4;color:var(--ink-3);text-transform:lowercase}
-.ex .sub .detail + .best::before{content:'\00B7';margin:0 6px}
+.ex .sub span + span::before{content:'\00B7';margin:0 6px}
 .ex .menu{display:flex;gap:8px;padding:0 16px 12px}
 .ex .menu .rmx,.ex .menu .swx{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:14px;cursor:pointer}
 .ex .menu .rmx{color:var(--error)}
@@ -82,7 +83,7 @@ button{font:inherit}
    slides in over the circle as the finger drags left — the numbers stay put so you can
    see which set you're about to remove. pan-y hands horizontal drags to the page and
    leaves vertical scrolling to the browser. */
-.row{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px 0 16px;border-top:1px solid var(--hair);font-size:19px;line-height:1.3;cursor:pointer;touch-action:pan-y}
+.row{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:60px;padding:0 14px 0 16px;border-top:1px solid var(--hair);font-size:19px;line-height:1.3;cursor:pointer;touch-action:pan-y}
 .swipeact{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;background:var(--del);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transform:translateX(100%);transition:transform .22s var(--ease)}
 .row.drag .swipeact{transition:none}
 .row.editing .swipeact{display:none}
@@ -93,8 +94,8 @@ button{font:inherit}
 .nums.edited .dot{display:inline-block}
 .row.done .nums{color:var(--ink-3)}
 /* the tick: an empty ring, blue with a check once the set is done. The ring of the set that is up next is blue. */
-.circle{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--ring);flex:none;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
-.circle::after{content:'';width:16px;height:16px;background:#fff;opacity:0;transform:scale(.5);transition:opacity .12s,transform .2s var(--ease);
+.circle{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid var(--ring);flex:none;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+.circle::after{content:'';width:18px;height:18px;background:#fff;opacity:0;transform:scale(.5);transition:opacity .12s,transform .2s var(--ease);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .row.next .circle{border-color:var(--blue)}
@@ -165,15 +166,11 @@ button{font:inherit}
 .edit .addw:active{color:var(--ink)}
 /* a row of a kind this page does not know: its text is not an edit target, the whole row ticks */
 .nums.plain{cursor:pointer}
-/* the hold timer: [ big count ][ start / stop ] sit just left of the tick. 44px and up: a chalky hand is bad at small taps */
+/* a hold's `start` sits just left of the tick. 44px and up: a chalky hand is bad at small taps. (The count is in the bar.) */
 .row .tm{display:inline-flex;align-items:center;gap:12px;margin-left:auto;margin-right:12px}
 .row .tm [hidden]{display:none}
 .row.editing .tm{margin-top:4px}
-.clock{font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
-.clock.rest{font-size:15px;font-weight:400;color:var(--ink-2)}
-/* getting ready: the number as large as the count it leads into, but light and gray with the word beside it, so it is never read as the hold */
-.clock.ready{font-weight:400;color:var(--ink-3)}
-.clock.ready small{font-size:13px}
+.row.timing{background:var(--blue-soft)}
 .tbtn{min-width:72px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .tbtn:active{background:var(--line)}
 /* "a set is:" in the + exercise and swap forms */
@@ -183,6 +180,51 @@ button{font:inherit}
 .kinds .kind.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
 .addex .nums3 input.time-in,.ex .swap .nums3 input.time-in{padding:0 4px}
 .addex form .kinds .kind:not(.on),.addex form input[type=text],.addex form .nums3 input{background:var(--ctl)}
+/* ── layouts that fit the session (2026-12-28) ── */
+/* a run's pace, small beside its time */
+.nums .pace{font-size:14px;font-weight:400;color:var(--ink-3);white-space:nowrap}
+/* a finished exercise, folded to one line: its name, what was done, a check. A tap opens it. */
+.ex .fold{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px 0 16px;border:0;background:none;color:var(--ink-3);font-size:15px;text-align:left;cursor:pointer;touch-action:manipulation;animation:settle .2s var(--ease)}
+.ex .fold .fname{min-width:0;font-size:17px;font-weight:600;line-height:1.25;color:var(--ink-2);text-transform:lowercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex .fold .fsum{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex .fold .medal{animation:none;pointer-events:none}
+.ex .fold .fcheck{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--blue)}
+.ex .fold .fcheck::after{content:'';width:13px;height:13px;background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes settle{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ex .fold{animation:none}}
+/* ── the clock in the bar (only on a card that keeps time) ── */
+/* resting: one row above the total. The clock is the thing to read, so the total goes quiet under it. */
+.now{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 2px}
+.now [hidden]{display:none}
+.now .nlbl{font-size:15px;color:var(--ink-2)}
+.now .nof{display:none}
+.now .nbig{font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.now[data-phase=over] .nbig{color:var(--blue)}
+.now .nctl{display:flex;gap:8px;margin-left:auto}
+.now .nbtn{min-width:60px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--ctl);color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.now .nbtn:active{background:var(--line)}
+.now .nnote{display:none}
+.footer.resting .top{min-height:24px}
+.footer.resting .vol{font-size:13px}
+.footer.resting .saved{min-height:24px;font-size:13px}
+/* a hold, its get-ready, and the rest before a hold the page starts itself: the bar is the clock alone. Digits
+   about 15 mm tall on a 390px phone, which reads from 2.5 m; the bar's own colour says which of the three it is. */
+.footer.takeover .top,.footer.takeover .slide{display:none}
+.footer.takeover .now{flex-direction:column;align-items:stretch;gap:6px;padding:6px 2px 0}
+.footer.takeover .nline{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.footer.takeover .nlbl{font-size:19px;font-weight:600;color:var(--ink)}
+.footer.takeover .nof{display:block;min-width:0;font-size:17px;color:var(--ink-2);text-transform:lowercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footer.takeover .nbig{font-size:clamp(96px, 34vw, 150px);line-height:.94;letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums}
+.footer.takeover .nctl{margin:2px 0 0}
+.footer.takeover .nbtn{flex:1;min-height:56px;font-size:17px}
+.footer.takeover .nnote:not([hidden]){display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--ink-3);text-align:center}
+.footer.ready{background:var(--blue-soft)}
+.footer.ready .nbig{color:var(--blue)}
+.footer.hold{background:var(--hold);border-top-color:var(--hold)}
+.footer.hold .nlbl,.footer.hold .nof,.footer.hold .nbig,.footer.hold .nnote:not([hidden]){color:#fff}
+.footer.hold .nbtn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);color:#fff}
 </style>
 <!-- Umami Cloud analytics: cookieless page views, referrers, devices, UTM campaigns, and the
      sign-up funnel events index.html fires (signup-open/-step/-submit/-imessage/-sms). Nothing
@@ -261,6 +303,37 @@ button{font:inherit}
     return fmt(Math.round(m / 100) / 10) + ' km';
   }
 
+  // A run's pace, small beside its time: "400 m in 1:32" is a time, and a runner reads a pace. Per mile on a row
+  // written in miles, per kilometre on one written in kilometres; a row written in metres (a track rep) follows the
+  // card: per kilometre on a kilogram card, else per mile. Nothing where it would say nothing: no time yet, a rep
+  // under 200 m (read in seconds), or exactly one mile or one kilometre (the time is the pace).
+  function pace(st){
+    const m = Number(st.actual_distance_m ?? st.planned_distance_m) || 0, sec = Number(st.actual_seconds ?? st.planned_seconds) || 0;
+    if (m < 200 || sec <= 0) return '';
+    const said = distance(m).split(' ').pop();   // the unit the row itself is written in
+    const per = said === 'mi' || said === 'km' ? said : unit() === 'kg' ? 'km' : 'mi';
+    const span = per === 'mi' ? 1609.344 : 1000;
+    return Math.abs(m - span) <= 1 ? '' : clock(sec * span / m) + ' /' + per;
+  }
+  function drawPace(nums, ex, st){
+    const text = kindOf(ex) === 'dist' ? pace(st) : '', had = nums.querySelector('.pace');
+    if (!text){ if (had) had.remove(); return; }
+    const el = had || document.createElement('span');
+    el.className = 'pace'; el.textContent = text;
+    if (!had) nums.firstChild.after(el);
+  }
+  // A row is one line. On a narrow phone a long one (a time, its pace, the edited dot, a PR) has no room for all of
+  // it and the tick wraps under the numbers: the pace is what gives way, and it is back when there is room (a
+  // turned phone, a shorter row). A row is read as wrapped when its tick starts below its numbers.
+  function fitPaces(){
+    const all = [...app.querySelectorAll('.nums .pace')];
+    for (const p of all) p.hidden = false;
+    const tight = all.filter((p) => { const nums = p.parentNode, tick = nums.parentNode.querySelector('.circle'); return !!tick && nums.offsetHeight > 0 && tick.offsetTop >= nums.offsetTop + nums.offsetHeight; });
+    for (const p of tight) p.hidden = true;
+  }
+  window.addEventListener('resize', fitPaces);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPaces, () => {});   // the text font is wider than its stand-in
+
   function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1800); }
   function fail(msg){ app.innerHTML = '<div class="state"><h2>hmm…</h2>' + msg + '</div>'; $('footer').hidden = true; }
   function recount(){
@@ -276,6 +349,12 @@ button{font:inherit}
     if (state.unit) state.volume = vol;
   }
 
+  // A row's handlers are made when the row is drawn, and every answer from the server replaces the state they
+  // were made from: patch() redraws rows in place and leaves the handlers be. So an action first finds the set (or
+  // the exercise) as it is NOW. Without this, a change made after the first answer went to an object nothing drew
+  // from, and the tick only showed once the server had answered.
+  const cur = (st) => { for (const ex of state.exercises) for (const x of ex.sets) if (x.id === st.id) return x; return st; };
+  const curEx = (ex) => state.exercises.find((x) => x.slug === ex.slug) || ex;
   // ── network: optimistic everywhere; the server's answer replaces state, a failure reverts ──
   let failed = false, touched = false;   // the last save did not go through; something was saved since the page opened
   async function api(method, path, body){
@@ -298,9 +377,12 @@ button{font:inherit}
     el.style.display = closed || !text ? 'none' : 'inline-block';
   }
   // `held` (the hold timer, stopped early): the set is done and these are the seconds it was really held for.
-  async function toggle(st, held){
+  // `hand`: ticked by a tap on the row, not by the clock: on a card that keeps time, its rest starts.
+  async function toggle(st, held, hand){
+    st = cur(st);
     const before = { ...st };
     st.done = !st.done;
+    if (hand && st.done) restFrom(st);
     const timed = ['seconds', 'distance_m'].filter((f) => ('planned_' + f) in st);   // only a set that was sent with them
     if (st.done){
       st.actual_weight = st.actual_weight ?? st.planned_weight; st.actual_reps = st.actual_reps ?? st.planned_reps;
@@ -319,6 +401,7 @@ button{font:inherit}
     // Saving numbers just saves numbers — it no longer completes the set. Omit `done`
     // so the server preserves the current done state (edit a weight without checking
     // it off; a done set keeps its numbers updated). Completion stays the circle tap.
+    st = cur(st);
     const before = { ...st };
     let edited = false;
     for (const k in vals){ st[k] = Number(vals[k]); if (Number(vals[k]) !== Number(st[k.replace('actual_', 'planned_')])) edited = true; }
@@ -336,6 +419,7 @@ button{font:inherit}
     render();
   }
   async function addSet(ex){
+    ex = curEx(ex);
     const last = ex.sets[ex.sets.length - 1];
     const ghost = { id: tmpId--, index: ex.sets.length, planned_weight: last ? last.planned_weight : 0, planned_reps: last ? last.planned_reps : 0,
                     actual_weight: null, actual_reps: null, done: false, edited: false, pr: null, ghost: true };
@@ -369,6 +453,7 @@ button{font:inherit}
     btn.addEventListener('touchcancel', stop, { passive: true });
   }
   async function removeExercise(ex){
+    ex = curEx(ex);
     const keep = state.exercises; state.exercises = state.exercises.filter((x) => x !== ex); armed = null; recount(); render();
     const data = await api('DELETE', '/card/api/exercise/' + encodeURIComponent(ex.slug));
     if (data) state = data; else state.exercises = keep;
@@ -589,6 +674,7 @@ button{font:inherit}
     row.classList.toggle('next', st.id === upNext());
     const nums = row.querySelector('.nums');
     nums.firstChild.textContent = rowText(ex, st);
+    drawPace(nums, ex, st);
     nums.classList.toggle('edited', !!st.edited);
     const had = nums.querySelector('.medal');
     if (st.pr && st.done){ if (!had) nums.appendChild(medal(st.pr)); else had.title = st.pr; }
@@ -601,17 +687,29 @@ button{font:inherit}
   let drawn = '';
   // The first set not yet done, in the card's order: its ring is blue, so a glance mid-session finds the place.
   const upNext = () => { if (state.session.status === 'done') return null; for (const ex of state.exercises) for (const st of ex.sets) if (!st.done && !st.ghost && !ex.ghost) return st.id; return null; };
-  const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds, state.unit,
-                                      state.exercises.filter((ex) => ex.kind || ex.detail).map((ex) => [ex.slug, ex.kind, ex.detail])]);
+  const shape = () => JSON.stringify([state.goal, state.benchmarks, state.timer, state.kinds, state.unit, state.session.title,
+                                      state.exercises.filter((ex) => ex.kind || ex.detail || ex.last || ex.rest_seconds).map((ex) => [ex.slug, ex.kind, ex.detail, ex.last, ex.rest_seconds]),
+                                      state.exercises.filter((ex) => folded && folded.has(ex.slug)).map((ex) => [ex.slug, finished(ex), ex.sets.length, ex.sets.some((st) => st.pr)])]);
+  // The count at the top. For people the build is on for it says whichever number is smaller, the one that moves:
+  // sets done in the first half, sets left in the second. A finished card says what was done of what was planned.
+  function progress(){
+    const d = state.done_count, n = state.set_count, left = n - d;
+    if (!Array.isArray(state.kinds)) return d + ' / ' + n + ' sets';
+    if (state.session.status === 'done' || d * 2 <= n) return d + ' of ' + n + (n === 1 ? ' set' : ' sets');
+    return left > 0 ? left + (left === 1 ? ' set left' : ' sets left') : 'all ' + n + (n === 1 ? ' set' : ' sets') + ' done';
+  }
   function patch(){
     if (!state) return;
     timerSync();
     let structural = false, seen = 0;
-    for (const ex of state.exercises) for (const st of ex.sets){ seen++; if (!rowEls.has(st.id)) structural = true; }
+    const away = (ex) => !!folded && folded.has(ex.slug);   // drawn as one line: it has no rows to patch
+    for (const ex of state.exercises) if (!away(ex)) for (const st of ex.sets){ seen++; if (!rowEls.has(st.id)) structural = true; }
     if (structural || seen !== rowEls.size || shape() !== drawn) return render();
-    for (const ex of state.exercises) for (const st of ex.sets) patchRow(ex, st);
-    $('prog').textContent = state.done_count + ' / ' + state.set_count + ' sets';
+    for (const ex of state.exercises) if (!away(ex)) for (const st of ex.sets) patchRow(ex, st);
+    $('prog').textContent = progress();
     footer();
+    fitPaces();
+    foldSoon();
   }
   function footer(){
     const s = state.session, closed = s.status === 'done', any = state.done_count > 0;
@@ -620,6 +718,7 @@ button{font:inherit}
     const sum = total().map((t) => '<b>' + t + '</b>').join(' · ');
     if (closed){ $('vol').innerHTML = sum + ' · done'; $('slide').classList.remove('show'); }
     else { $('vol').innerHTML = any ? (sum + ' so far') : 'nothing logged yet'; $('slide').classList.toggle('show', any); }
+    drawNow();
     room();
   }
   // What the session adds up to, in the measure of the work that was done: pounds (or kilograms) moved by
@@ -653,50 +752,98 @@ button{font:inherit}
   function room(){ const h = $('footer').offsetHeight; if (h) document.documentElement.style.setProperty('--room', (h + 18) + 'px'); }
   if (window.ResizeObserver) new ResizeObserver(room).observe($('footer'));   // and when anything else resizes it (a font landing, a turned phone)
 
-  // ── the hold timer (only when state.timer === true: an open card's hold rows) ──
-  // Hangboard sessions run on a clock, and a chalky hand is bad at small taps. Each hold row not yet done has a
-  // `start`. Tapped, the row first gets ready: "ready 5" … "ready 1" (READY_S), because the phone is on the floor
-  // or a shelf and a hold that began at the tap had lost two or three seconds before the hands were on the edge.
-  // Then it counts the hold DOWN from the set's seconds, large on the row, and at zero ticks the set done (saved as
-  // planned). The row then counts the rest UP ("rest 0:23", display only) until the next hold is started or the
-  // page is left. From the tap to zero the control reads `stop`: while getting ready it calls the whole thing off
-  // (nothing is sent, the row is back to `start`); once the hold counts it saves the seconds really held, which
-  // are counted from when the HOLD began, never from the tap. Two beeps go with it, for eyes that are on the edge:
-  // one at "ready 1", one at zero (see "the timer's two beeps" below).
+  // ── the clock (only when state.timer === true: an open card that keeps time) ──
+  // One clock, in the bar at the bottom, because that is the one place that is always on screen.
+  //
+  // THE REST. Any set ticked by hand starts the rest after it (not the card's last set: nothing follows it). It
+  // counts UP ("rest 0:42"), or DOWN from the rest the coach planned for that exercise (`rest_seconds`), with
+  // `+15 s` and `skip` beside it and the long tone when it runs out; past zero it says "rest over" and how far.
+  //
+  // A HOLD. Hangboard sessions run on a clock, and a chalky hand is bad at small taps. Each hold row not yet done
+  // has a `start`. Tapped, the bar becomes the clock alone (the total and the slide give way): first "get ready",
+  // 5 … 1 (READY_S), because the phone is on the floor or a shelf and a hold that began at the tap had lost two or
+  // three seconds before the hands were on the edge; then the hold, counted DOWN from the set's seconds in digits
+  // sized to be read from the floor, the bar a different colour for get ready and for hold; at zero the set is
+  // ticked done (saved as planned) and its rest begins. One big `stop`: while getting ready it calls the whole
+  // thing off (nothing is sent, the row is back to `start`); once the hold counts it saves the seconds really
+  // held, which are counted from when the HOLD began, never from the tap.
+  //
+  // A RUN. When the exercise has a planned rest, its holds run on: at zero the bar stays the clock and counts the
+  // rest down to the next hold the page starts itself (its last READY_S seconds are the get-ready), set after set
+  // to the last. `stop`, a set ticked by hand, or the hold it came from being unticked ends the run and leaves the
+  // plain rest. A hold whose end the page slept through is done as planned, as it always was, but nothing runs on
+  // from it: no set is held by a phone nobody was looking at.
+  //
   // One at a time. `timing` is all there is to it: which set, the seconds being counted down (null once it is
-  // resting) and `t0`, when that began. For a hold, `t0` is when the hold itself begins: READY_S after the tap, so
-  // it is still ahead while the row gets ready, and "getting ready" is nothing more than `now < t0`. Everything
-  // that is true while a hold counts is therefore true while it gets ready (one at a time, the other rows' `start`
-  // put away, the refresh waiting), and with READY_S at 0 a hold begins at the tap as it did before there was a
-  // get-ready. Rows are drawn FROM `timing` (drawTimer), so render(), patch() and a refresh can rebuild everything
+  // resting) and `t0`, when that began. For a hold, `t0` is when the hold itself begins, so it is still ahead
+  // while the bar gets ready or rests toward it: where the clock is, is `timing` and the time, nothing more
+  // (phase()). The bar is drawn FROM `timing` (drawNow), so render(), patch() and a refresh can rebuild everything
   // else without resetting or doubling the count. Time is Date.now() against `t0`, never a count of ticks, so a
-  // tab that slept comes back to the right number: in the get-ready, in the hold, or past it.
-  const READY_S = 5;                  // seconds of "ready N" between the tap on `start` and the hold
-  let timing = null, ticker = null;   // { id, hold: seconds | null, t0, was: the rest a start interrupted, if any }
-  const timerOn = (ex) => state.timer === true && state.session.status !== 'done' && kindOf(ex) === 'hold' && !ex.ghost;
+  // page that slept comes back to the right number.
+  const READY_S = 5;                  // seconds of get-ready between the tap on `start` and the hold
+  const AWAKE_MS = 1500;              // a hold's end noticed later than this was slept through
+  // { id, hold: seconds | null, t0, rest: planned seconds of a rest that counts down, was: what a start or a run
+  //   put aside (the rest to go back to), auto + from: a hold the page started itself, and the set it follows }
+  let timing = null, ticker = null;
+  const clocked = () => !!state && state.timer === true && state.session.status !== 'done';
+  const timerOn = (ex) => clocked() && kindOf(ex) === 'hold' && !ex.ghost;
   const findSet = (id) => { for (const ex of state.exercises) for (const st of ex.sets) if (st.id === id) return st; return null; };
+  const exOf = (id) => state.exercises.find((ex) => ex.sets.some((st) => st.id === id)) || null;
   const holdOf = (st) => Number(st.actual_seconds ?? st.planned_seconds) || 0;
+  // the rest the coach planned after a set of this exercise: whole seconds from 5 to 600, else none
+  const restOf = (ex) => (ex && typeof ex.rest_seconds === 'number' && ex.rest_seconds >= 5 && ex.rest_seconds <= 600) ? Math.round(ex.rest_seconds) : null;
+  // the rest after `st`, begun at `t0`; none when no other set is left to do
+  const resting = (st, t0) => state.exercises.some((ex) => !ex.ghost && ex.sets.some((x) => x !== st && !x.done && !x.ghost))
+    ? { id: st.id, hold: null, t0, rest: restOf(exOf(st.id)) } : null;
+  // Where the clock is: `wait` (resting toward a hold the page will start), `ready` (its last READY_S seconds),
+  // `hold`, `rest` (after a set: `up` seconds counted, or `left` of a planned rest) and `over` (a planned rest run out).
+  function phase(){
+    if (!timing) return null;
+    const now = Date.now();
+    if (timing.hold !== null){
+      const to = (timing.t0 - now) / 1000;   // until the hold begins
+      if (to > READY_S) return { name: 'wait', left: Math.ceil(to) };
+      if (to > 0) return { name: 'ready', left: Math.ceil(to) };
+      return { name: 'hold', left: Math.max(0, Math.ceil(timing.hold + to)) };
+    }
+    const since = (now - timing.t0) / 1000;
+    if (typeof timing.rest !== 'number') return { name: 'rest', up: Math.max(0, Math.floor(since)) };
+    return since < timing.rest ? { name: 'rest', left: Math.ceil(timing.rest - since) } : { name: 'over', up: Math.floor(since - timing.rest) };
+  }
+  const busy = () => { const p = phase(); return !!p && (p.name === 'ready' || p.name === 'hold'); };   // a thumb may be about to hit stop
   function setTiming(t){
     hush();
     timing = t;
-    if (t && t.hold !== null) cues = [{ at: t.t0 - 1000, ...BEEP.on }, { at: t.t0 + t.hold * 1000, ...BEEP.off }].filter((c) => c.at > Date.now());
+    cues = t ? cuesFor(t) : [];
     if (t && !ticker) ticker = setInterval(tick, 250);
     else if (!t && ticker){ clearInterval(ticker); ticker = null; }
+    awake();
   }
-  // ── the timer's two beeps ──
-  // A hang is done looking at the edge, not at a phone on the floor: a short beep at "ready 1" (get on) and a
-  // longer, higher one when the hold reaches zero (come off). A page may only make sound after a tap, so the tap on
-  // `start` opens it (Web Audio); a phone or a view that has none, or refuses, gets the timer as it was, silent.
-  // `cues` are the beeps of the hold being timed, made with it in setTiming. The ticker puts each on the audio clock
-  // a moment ahead, at its exact time, so it lands with the number and not up to a tick after it. One whose moment
-  // was slept through is dropped (a beep twenty seconds late is noise), and when the hold is stopped, called off or
-  // ticked by hand, hush() takes back any whose moment has not come. The phone's silent switch and volume are the
-  // phone's: nothing here goes around them.
+  // ── the clock's sounds ──
+  // A hang is done looking at the edge, not at a phone on the floor. Two sounds, each with one meaning. A SHORT
+  // beep says a hold is coming: at 3, 2 and 1 before it begins (an even count to pull on to), and twice quickly ten
+  // seconds out when the rest before it was long enough to have wandered off. The LONG, higher tone says the count
+  // reached zero: come off the hold, or the planned rest is up. A page may only make sound after a tap, so the tap
+  // on `start` (or the tick that begins a planned rest) opens it (Web Audio); a phone or a view that has none, or
+  // refuses, gets the clock silent. `cues` are the sounds of what is being timed, made with it in setTiming. The
+  // ticker puts each on the audio clock a moment ahead, at its exact time, so it lands with the number and not up
+  // to a tick after it. One whose moment was slept through is dropped (a beep twenty seconds late is noise), and
+  // when the count is stopped, called off or changed, hush() takes back any whose moment has not come. The phone's
+  // silent switch and volume are the phone's: nothing here goes around them, and nothing here stops their music.
   const BEEP = { on: { hz: 880, s: 0.15 }, off: { hz: 1320, s: 0.6 } };
   const AHEAD_MS = 400, LATE_MS = 500;   // how far ahead a beep is put on the audio clock; how late one may still sound
   let audio = null, cues = [];           // cues: [{ at: ms, hz, s, node: its oscillator once on the audio clock }]
+  function cuesFor(t){
+    const out = [], now = Date.now();
+    if (t.hold !== null){
+      if (t.auto && t.t0 - now >= 20000) out.push({ at: t.t0 - 10000, ...BEEP.on }, { at: t.t0 - 9750, ...BEEP.on });
+      for (const n of [3, 2, 1]) out.push({ at: t.t0 - n * 1000, ...BEEP.on });
+      out.push({ at: t.t0 + t.hold * 1000, ...BEEP.off });
+    } else if (typeof t.rest === 'number') out.push({ at: t.t0 + t.rest * 1000, ...BEEP.off });
+    return out.filter((c) => c.at > now);
+  }
   function wake(){ const p = audio.resume(); if (p && p.catch) p.catch(() => {}); }
-  function soundOpen(){                  // called inside the tap on `start`
+  function soundOpen(){                  // called inside a tap
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!audio && AC) audio = new AC();
@@ -732,34 +879,75 @@ button{font:inherit}
     for (const c of cues) if (c.at > now && c.node && c.node.stop){ try { c.node.stop(); } catch (e){} }
     cues = [];
   }
-  // Keeps `timing` true to the card after anything changed it: the set is gone or the card closed → no timer;
-  // ticked by hand while its hold counted → the rest starts; unticked (or its save failed) while resting → no rest.
+  // ── the screen stays on while something counts down ──
+  // A phone dims and locks after thirty seconds untouched, and a locked page neither counts nor beeps: a run of
+  // hangs with a three-minute rest would stop at the first rest. While a countdown is on (a hold, its get-ready, a
+  // planned rest) the page asks the phone to keep the screen on (Screen Wake Lock), and lets go the moment nothing
+  // counts down. A rest that only counts up never asks: it has no end to be on time for. The lock is dropped by
+  // the phone whenever the page is hidden, so it is asked for again when the page is back. Where there is no lock,
+  // or it is refused (Low Power Mode, an older phone, a view that has none), `dark` is true and the bar says so.
+  let lock = null, asking = false, dark = false;
+  const counting = () => !!timing && clocked() && (timing.hold !== null || (typeof timing.rest === 'number' && Date.now() < timing.t0 + timing.rest * 1000));
+  function awake(){
+    try {
+      if (!counting()){ if (lock){ const l = lock; lock = null; l.release().catch(() => {}); } return; }
+      if (lock || asking || document.visibilityState !== 'visible') return;
+      if (!navigator.wakeLock){ dark = true; return; }
+      asking = true;
+      navigator.wakeLock.request('screen').then((l) => {
+        asking = false; lock = l; dark = false;
+        l.addEventListener('release', () => { if (lock === l) lock = null; });
+        awake();                         // what was being counted may have ended while the phone answered
+      }, () => { asking = false; dark = true; });
+    } catch (e){ asking = false; dark = true; }
+  }
+  // Keeps `timing` true to the card after anything changed it: the set is gone or the card closed → no clock; a
+  // hold's set turned up done (a refresh brought it) → its rest; the set a rest follows unticked (or its save
+  // failed) → no rest, and no run from it.
   function timerSync(){
     if (!timing) return;
     const st = findSet(timing.id);
-    if (!st || state.timer !== true || state.session.status === 'done') return setTiming(null);
-    if (timing.hold !== null && st.done) setTiming({ id: st.id, hold: null, t0: Date.now() });
-    else if (timing.hold === null && !st.done && !inflight) setTiming(null);   // inflight: its save is still on the way, wait for the answer
+    if (!st || !clocked()) return setTiming(null);
+    const gone = (x) => !x || (!x.done && !inflight);   // inflight: its save is still on the way, wait for the answer
+    if (timing.hold !== null){
+      if (st.done) setTiming(resting(st, Date.now()));
+      else if (timing.auto && gone(findSet(timing.from))) setTiming(null);
+    } else if (gone(st)) setTiming(null);
+  }
+  // What follows a hold that ran to zero at `end`: its rest, and, when the exercise has a planned rest and the page
+  // was awake to see the hold end (`chain`), the next hold of the exercise, started by the page when that rest is up.
+  function after(st, end, chain){
+    const ex = exOf(st.id), rest = restOf(ex), plain = resting(st, end);
+    const next = chain && plain && rest !== null && timerOn(ex) ? ex.sets.find((x) => x !== st && !x.done && !x.ghost && holdOf(x) > 0) : null;
+    setTiming(next ? { id: next.id, hold: holdOf(next), t0: end + rest * 1000, was: plain, auto: true, from: st.id } : plain);
+  }
+  // A set ticked by hand starts the rest after it, and ends any run. A hold that is getting ready or counting on
+  // another row is left alone.
+  function restFrom(st){
+    if (!clocked() || (timing && timing.id !== st.id && busy())) return;
+    setTiming(resting(st, Date.now()));
+    if (timing && typeof timing.rest === 'number') soundOpen();   // for the tone when the planned rest is up
   }
   function tick(){
     if (!timing || !state) return;
-    timerSync(); sound();
+    timerSync(); sound(); awake();
     const st = timing && findSet(timing.id);
     if (!st) return patch();
-    if (timing.hold !== null && Date.now() - timing.t0 >= timing.hold * 1000){
-      setTiming({ id: st.id, hold: null, t0: timing.t0 + timing.hold * 1000 });   // the rest began when the hold ended, whenever we noticed
+    const now = Date.now(), end = timing.hold !== null ? timing.t0 + timing.hold * 1000 : Infinity;
+    if (now >= end){
+      after(st, end, now - end < AWAKE_MS);   // the rest began when the hold ended, whenever we noticed
       return toggle(st);
     }
-    const row = rowEls.get(st.id); if (row) drawTimer(row, st);
+    drawNow();
   }
   function timerTap(id){
     const st = findSet(id); if (!st) return;
     if (timing && timing.id === id && timing.hold !== null){   // stop
-      // still getting ready: nothing began, so nothing is saved. A rest that the start interrupted is counting again.
+      // not holding yet: nothing began, so nothing is saved. The rest that was put aside is counting again.
       if (Date.now() < timing.t0){ setTiming(timing.was || null); return patch(); }
       const held = Math.floor((Date.now() - timing.t0) / 1000);
       if (held >= timing.hold) return tick();                  // it ran out under the thumb: done as planned
-      setTiming({ id, hold: null, t0: Date.now() });
+      setTiming(resting(st, Date.now()));
       return toggle(st, Math.max(1, held));
     }
     if (st.done || (timing && timing.hold !== null) || !holdOf(st)) return;
@@ -767,29 +955,98 @@ button{font:inherit}
     patch();
     soundOpen();   // after the count is set: opening the sound can take a tenth of a second the first time, and the count is from the tap
   }
-  // A timed row's clock and control, from `timing`: "ready N" and then the big count, with `stop`, from the tap
-  // until its hold ends; "rest m:ss" after; else `start` (put away on a done row, and on every other row from the
-  // moment one is tapped until its hold ends).
+  // The bar's own controls: `stop` (a hold, its get-ready, a run), and for a rest that counts down, `+15 s` and `skip`.
+  function nowTap(what){
+    if (!timing) return;
+    if (what === 'stop') return timerTap(timing.id);
+    const toHold = timing.hold !== null;
+    if (what === 'add') setTiming(toHold ? { ...timing, t0: timing.t0 + 15000 } : { ...timing, rest: timing.rest + 15 });
+    if (what === 'skip') setTiming(toHold ? { ...timing, t0: Date.now() + READY_S * 1000 } : null);   // to the get-ready; or the rest put away
+    patch();
+  }
+  // A timed row's `start` (put away on a done row, and on every row from the moment one is tapped until its hold
+  // ends or its run is stopped), and the mark on the row whose hold is getting ready or counting.
   function drawTimer(row, st){
-    const tm = row.querySelector('.tm'); if (!tm) return;
-    const face = tm.firstChild, btn = tm.lastChild;
-    const mine = timing !== null && timing.id === st.id, counting = mine && timing.hold !== null;
-    const since = mine ? (Date.now() - timing.t0) / 1000 : 0;   // below 0 while it gets ready: the hold's t0 is still ahead
-    const ready = counting && since < 0, left = counting ? Math.max(0, Math.ceil(ready ? -since : timing.hold - since)) : 0;
-    const text = !mine ? '' : ready ? 'ready ' + left : counting ? (left < 60 ? String(left) : clock(left)) : 'rest ' + clock(Math.floor(since));
-    if (face.textContent !== text){
-      face.textContent = ready ? '' : text;
-      if (ready){ const word = document.createElement('small'); word.textContent = 'ready'; face.append(word, ' ' + left); }
+    const mine = !!timing && timing.id === st.id && busy();
+    row.classList.toggle('timing', mine);
+    const btn = row.querySelector('.tbtn'); if (!btn) return;
+    btn.hidden = !(!st.done && !(timing && timing.hold !== null) && holdOf(st) > 0);
+  }
+  // The clock in the bar, from `timing`. It is built the first time something is timed and taken out when nothing
+  // is, so the bar of a card that does not keep time is the bar there always was.
+  const SAY = { wait: 'rest', ready: 'get ready', hold: 'hold', rest: 'rest', over: 'rest over' };
+  function drawNow(){
+    const foot = $('footer'), p = clocked() ? phase() : null, big = !!p && p.name !== 'rest' && p.name !== 'over';
+    for (const k of ['wait', 'ready', 'hold']) foot.classList.toggle(k, !!p && p.name === k);
+    foot.classList.toggle('takeover', big);
+    foot.classList.toggle('resting', !!p && !big);
+    let el = $('now');
+    if (!p){ if (el) el.remove(); return; }   // (the rows were redrawn by whoever ended the clock: patch() or render())
+    if (!el){
+      el = document.createElement('div'); el.className = 'now'; el.id = 'now';
+      el.innerHTML = '<div class="nline"><span class="nlbl"></span><span class="nof"></span></div><div class="nbig" role="timer"></div>' +
+        '<div class="nctl"><button type="button" class="nbtn" data-act="add">+15 s</button><button type="button" class="nbtn" data-act="skip">skip</button>' +
+        '<button type="button" class="nbtn" data-act="stop">stop</button></div><div class="nnote">the screen may go dark. touch it to keep it awake.</div>';
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) nowTap(b.dataset.act); });
+      foot.prepend(el);
     }
-    face.className = 'clock' + (ready ? ' ready' : mine && !counting ? ' rest' : '');
-    face.hidden = !mine;
-    btn.textContent = counting ? 'stop' : 'start';
-    btn.hidden = !(counting || (!st.done && !(timing && timing.hold !== null) && holdOf(st) > 0));
+    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    const ex = exOf(timing.id), at = ex ? ex.sets.findIndex((x) => x.id === timing.id) : -1;
+    const num = p.name === 'over' ? '+' + clock(p.up) : 'up' in p ? clock(p.up) : (p.name === 'ready' || (p.name === 'hold' && p.left < 60)) ? String(p.left) : clock(p.left);
+    el.dataset.phase = p.name; el.dataset.set = timing.id;
+    put(el.querySelector('.nlbl'), SAY[p.name]);
+    put(el.querySelector('.nof'), big && ex ? (p.name === 'wait' ? 'next: ' : '') + ex.label + ' · ' + (at + 1) + ' of ' + ex.sets.length : '');
+    put(el.querySelector('.nbig'), num);
+    const down = p.name === 'wait' || (p.name === 'rest' && 'left' in p);
+    el.querySelector('[data-act=add]').hidden = !down;
+    el.querySelector('[data-act=skip]').hidden = !down;
+    el.querySelector('[data-act=stop]').hidden = !big;
+    el.querySelector('.nnote').hidden = !(big && dark);
+    for (const [id, row] of rowEls) if (row.querySelector('.tbtn')){ const st = findSet(id); if (st) drawTimer(row, st); }   // `start` and the mark follow the clock
   }
 
 
+  // ── finished exercises fold (an open card, for people the build is on for: `kinds` is in their state) ──
+  // Once every set of an exercise is done it is drawn as one line (its name, how many sets, a check), so the card
+  // gets shorter as the session goes and the exercise being done is near the top. A tap on the line opens it, and
+  // what was opened by hand is never folded again in this opening. One that is already finished when the card
+  // opens starts folded. Nothing may move under a thumb, so an exercise folds only when all of this is true: its
+  // LAST set is done and saved; the card has not been touched or scrolled for FOLD_MS; no panel, form or menu is
+  // open; no hold is getting ready or counting. The row that is up next stays where it is on the screen (the page
+  // scrolls by what the fold took away), and for STILL_MS after a fold a tap on a row is ignored: it was aimed
+  // at whatever was there before.
+  const FOLD_MS = 1200, STILL_MS = 400;
+  let folded = null, folder = null, touchedAt = 0, movedAt = 0;   // folded: slugs drawn as one line (decided at the first draw)
+  const opened = new Set();                                       // slugs opened by hand
+  const folds = () => Array.isArray(state.kinds) && state.session.status !== 'done';
+  const finished = (ex) => !ex.ghost && ex.sets.length > 0 && ex.sets.every((st) => st.done && !st.ghost);
+  const still = () => Date.now() - movedAt >= STILL_MS;
+  for (const ev of ['touchstart', 'pointerdown', 'keydown']) document.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true, capture: true });
+  window.addEventListener('scroll', () => { touchedAt = Date.now(); }, { passive: true });
+  function foldCheck(){
+    if (!state) return;
+    const due = folds() ? state.exercises.filter((ex) => finished(ex) && !folded.has(ex.slug) && !opened.has(ex.slug)) : [];
+    if (!due.length){ clearInterval(folder); folder = null; return; }
+    if (Date.now() - touchedAt < FOLD_MS || inflight || editing !== null || adding || swapping !== null || menu !== null || armed !== null || hinted !== null || busy()) return;
+    const next = upNext(), top = () => { const row = next === null ? null : rowEls.get(next); return row ? row.getBoundingClientRect().top : null; };
+    const was = top();
+    for (const ex of due) folded.add(ex.slug);
+    render();
+    const now = top();
+    if (was !== null && now !== null && now !== was) window.scrollTo(0, Math.max(0, window.scrollY + now - was));
+    movedAt = Date.now();
+  }
+  // called after every draw: the wait starts when there is something to fold, and ends when there is not
+  function foldSoon(){
+    const due = folds() && state.exercises.some((ex) => finished(ex) && !folded.has(ex.slug) && !opened.has(ex.slug));
+    if (due && !folder) folder = setInterval(foldCheck, 250);
+    else if (!due && folder){ clearInterval(folder); folder = null; }
+  }
+
   function render(){
     if (!state) return;
+    if (folded === null) folded = new Set(folds() ? state.exercises.filter(finished).map((ex) => ex.slug) : []);
+    for (const slug of [...folded]){ const ex = state.exercises.find((x) => x.slug === slug); if (!ex || !finished(ex) || !folds()) folded.delete(slug); }
     timerSync(); drawn = shape();
     const s = state.session, closed = s.status === 'done';
     const y = window.scrollY;
@@ -797,8 +1054,10 @@ button{font:inherit}
     app.innerHTML = '';
     if (!document.getElementById('known')){ const dl = document.createElement('datalist'); dl.id = 'known'; for (const k of KNOWN){ const o = document.createElement('option'); o.value = k; dl.appendChild(o); } document.body.appendChild(dl); }
     const hdr = document.createElement('div'); hdr.className = 'hdr';
-    const h1 = document.createElement('h1'); h1.textContent = s.template_key.replace('_',' ') + ' · ' + s.weekday;
-    const prog = document.createElement('div'); prog.className = 'prog'; prog.id = 'prog'; prog.textContent = state.done_count + ' / ' + state.set_count + ' sets';
+    // The card's name: the one the coach gave it (`session.title`), else its template's ("push a", "legs").
+    const named = typeof s.title === 'string' ? s.title.trim() : '';
+    const h1 = document.createElement('h1'); h1.textContent = (named || s.template_key.replace('_',' ')) + ' · ' + s.weekday;
+    const prog = document.createElement('div'); prog.className = 'prog'; prog.id = 'prog'; prog.textContent = progress();
     hdr.appendChild(h1); hdr.appendChild(prog); app.appendChild(hdr);
     // Under the header, at most three quiet lines. Their goal in their words, as a quote. Their bests (up to three,
     // written out by the backend) go where they are of use: beside the exercise each belongs to; one that has no
@@ -833,6 +1092,17 @@ button{font:inherit}
     const next = upNext();
     for (const ex of state.exercises){
       const box = document.createElement('div'); box.className = 'ex' + (ex.ghost ? ' ghost' : '');
+      if (folded.has(ex.slug)){
+        box.className = 'ex folded';
+        const f = document.createElement('button'); f.type = 'button'; f.className = 'fold'; f.setAttribute('aria-expanded', 'false');
+        const fn = document.createElement('span'); fn.className = 'fname'; fn.textContent = ex.label; f.appendChild(fn);
+        if (ex.sets.some((st) => st.pr)){ const m = document.createElement('span'); m.className = 'medal'; m.textContent = 'PR'; f.appendChild(m); }
+        const fs = document.createElement('span'); fs.className = 'fsum'; fs.textContent = ex.sets.length + (ex.sets.length === 1 ? ' set' : ' sets'); f.appendChild(fs);
+        const ck = document.createElement('span'); ck.className = 'fcheck'; ck.setAttribute('aria-hidden', 'true'); f.appendChild(ck);
+        f.addEventListener('click', () => { folded.delete(ex.slug); opened.add(ex.slug); render(); });
+        box.appendChild(f); app.appendChild(box);
+        continue;
+      }
       const name = document.createElement('div'); name.className = 'name';
       const nm = document.createElement('span'); nm.textContent = ex.label;
       name.appendChild(nm);
@@ -846,9 +1116,13 @@ button{font:inherit}
       }
       box.appendChild(name);
       const detail = typeof ex.detail === 'string' ? ex.detail.trim() : '', best = bestOf.get(ex.slug);
-      if (detail || best){
+      const last = typeof ex.last === 'string' ? ex.last.trim() : '';          // what they did here last time, as the backend wrote it
+      const runs = timerOn(ex) && restOf(ex) !== null ? restOf(ex) : null;    // its holds run on, with this rest between them
+      if (detail || best || last || runs !== null){
         const sub = document.createElement('div'); sub.className = 'sub';
         if (detail){ const d = document.createElement('span'); d.className = 'detail'; d.textContent = detail; sub.appendChild(d); }
+        if (runs !== null){ const r = document.createElement('span'); r.className = 'rest'; r.textContent = clock(runs) + ' rest'; sub.appendChild(r); }
+        if (last){ const l = document.createElement('span'); l.className = 'last'; l.textContent = 'last ' + last; sub.appendChild(l); }
         if (best){ const b = document.createElement('span'); b.className = 'best'; b.textContent = 'best '; const num = document.createElement('b'); num.textContent = best.best; b.appendChild(num); sub.appendChild(b); }
         box.appendChild(sub);
       }
@@ -879,22 +1153,22 @@ button{font:inherit}
         acts2.appendChild(ok); f.appendChild(acts2); box.appendChild(f);
         setTimeout(() => nameIn.focus(), 0);
       }
-      const kind = kindOf(ex), plain = !knows(kind), clocked = timerOn(ex);
+      const kind = kindOf(ex), plain = !knows(kind), timed = timerOn(ex);
       for (const st of ex.sets){
         const row = document.createElement('div');
         row.className = 'row' + (st.done ? ' done' : '') + (editing === st.id ? ' editing' : '') + (st.id === next ? ' next' : '');
         row.dataset.set = st.id;
         const nums = document.createElement('span'); nums.className = 'nums' + (plain ? ' plain' : '') + (st.edited ? ' edited' : '');
         nums.innerHTML = '<span></span><span class="dot"></span>'; nums.firstChild.textContent = rowText(ex, st);
+        drawPace(nums, ex, st);
         if (st.pr && st.done) nums.appendChild(medal(st.pr));
         const circle = document.createElement('span'); circle.className = 'circle';
         row.appendChild(nums);
-        if (clocked && !st.ghost){   // the hold timer's place on the row; drawTimer fills it in
+        if (timed && !st.ghost){   // a hold's `start`; the count itself is in the bar (drawNow)
           const tm = document.createElement('span'); tm.className = 'tm';
-          const face = document.createElement('span'); face.className = 'clock'; face.setAttribute('role', 'timer'); face.hidden = true;
           const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'tbtn'; tb.textContent = 'start';
-          tb.addEventListener('click', (e) => { e.stopPropagation(); timerTap(st.id); });
-          tm.appendChild(face); tm.appendChild(tb); row.appendChild(tm);
+          tb.addEventListener('click', (e) => { e.stopPropagation(); if (still()) timerTap(st.id); });
+          tm.appendChild(tb); row.appendChild(tm);
           drawTimer(row, st);
         }
         row.appendChild(circle);
@@ -944,7 +1218,7 @@ button{font:inherit}
             row.appendChild(act);
           }
           if (!plain) nums.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('.medal')) return; if (editing === st.id) return; editing = st.id; render(); });
-          rowGesture(row, act, st.id, live, () => { if (editing === st.id) return; toggle(st); });
+          rowGesture(row, act, st.id, live, () => { if (editing === st.id || !still()) return; toggle(st, undefined, true); });
         }
         rowEls.set(st.id, row);
         box.appendChild(row);
@@ -988,7 +1262,9 @@ button{font:inherit}
     }
     if (closed){ const line = document.createElement('div'); line.className = 'doneline'; line.textContent = 'logged. the summary’s in your thread.'; app.appendChild(line); }
     footer();
+    fitPaces();
     window.scrollTo(0, y);
+    foldSoon();
   }
 
   async function load(){
@@ -1001,8 +1277,8 @@ button{font:inherit}
     } catch (e) { fail('couldn’t reach cued. check your connection and try again.'); }
   }
   async function poll(){
-    // …and not from the tap on `start` until its hold ends: nothing on the card should move under a thumb that is about to hit stop
-    if (!state || document.visibilityState !== 'visible' || editing !== null || adding || inflight || (timing && timing.hold !== null)) return;
+    // …and not while a hold gets ready or counts: nothing on the card should move under a thumb that is about to hit stop
+    if (!state || document.visibilityState !== 'visible' || editing !== null || adding || inflight || busy()) return;
     try {
       const res = await fetch(API + '/card/api/session', { headers: H, cache: 'no-store' });
       const data = await res.json();
@@ -1033,8 +1309,11 @@ button{font:inherit}
 
   if (!TOKEN) fail('no session in this link.'); else load();
   setInterval(poll, 5000);
-  // tick() first: a hold that ran out while the tab was in the background is ticked the moment it comes back
+  // tick() first: a hold that ran out while the tab was in the background is ticked the moment it comes back (and
+  // the screen lock, which the phone drops whenever the page is hidden, is asked for again)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ tick(); poll(); } });
+  window.addEventListener('pageshow', () => tick());
+  window.addEventListener('focus', () => tick());
 })();
 </script>
 </body>

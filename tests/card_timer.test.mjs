@@ -16,9 +16,30 @@ import { boot, climber, fixture, kset, out } from './harness.mjs';
 const PAGE = readFileSync(new URL('../card.html', import.meta.url), 'utf8');
 const READY = 5000;   // the page's READY_S, in ms: the get-ready count before a hold begins
 const timed = (over = {}) => boot(climber({ timer: true, ...over }), { clock: true });
-const btn = (c, id) => { const b = c.rowFor(id).querySelector('.tbtn'); return b && !b.hidden ? b : null; };
-const clock = (c, id) => { const k = c.rowFor(id).querySelector('.clock'); return k && !k.hidden ? k.textContent : null; };
-const shown = (c) => [...c.document.querySelectorAll('.tbtn')].filter((b) => !b.hidden).map((b) => b.closest('.row').dataset.set + ':' + b.textContent);
+// Since 2026-12-28 the count is in the bottom bar, not on the row (card_bar_clock.test.mjs): the row keeps `start`,
+// the bar has the number and `stop`. These helpers read both, so the rules below are stated as they always were.
+const bar = (c) => c.document.getElementById('now');
+// a set's control: its row's `start`, or, for the set the bar is timing, the bar's `stop`
+const btn = (c, id) => {
+  const b = c.rowFor(id) && c.rowFor(id).querySelector('.tbtn');
+  if (b && !b.hidden) return b;
+  const n = bar(c), stop = n && n.dataset.set === String(id) ? n.querySelector('[data-act="stop"]') : null;
+  return stop && !stop.hidden ? stop : null;
+};
+// how the clock reads for a set: 'ready 5', '10', 'rest 0:23'; null when the bar is not timing that set
+const clock = (c, id) => {
+  const n = bar(c); if (!n || n.dataset.set !== String(id)) return null;
+  const big = n.querySelector('.nbig').textContent, ph = n.dataset.phase;
+  return ph === 'ready' ? 'ready ' + big : ph === 'hold' ? big : 'rest ' + big;
+};
+// which of the clock's states the bar is in: 'ready', 'hold', 'rest' (or null)
+const state = (c) => (bar(c) ? bar(c).dataset.phase : null);
+const shown = (c) => {
+  const out = [...c.document.querySelectorAll('.row .tbtn')].filter((b) => !b.hidden).map((b) => b.closest('.row').dataset.set + ':' + b.textContent);
+  const n = bar(c), stop = n && n.querySelector('[data-act="stop"]');
+  if (stop && !stop.hidden) out.push(n.dataset.set + ':' + stop.textContent);
+  return out;
+};
 const sets = (c) => c.wire.filter((w) => w.startsWith('POST /card/api/set/'));
 const gets = (c) => c.wire.filter((w) => w.startsWith('GET')).length;
 // tap start and wait out the get-ready: the hold begins as this returns
@@ -80,8 +101,7 @@ test('start begins a get-ready count, ready 5 down to ready 1, and only then the
   try {
     c.press(btn(c, 41));
     assert.equal(clock(c, 41), 'ready 5');
-    const face = c.rowFor(41).querySelector('.clock');
-    assert.equal(face.className, 'clock ready', 'marked as not the hold yet');
+    assert.equal(state(c), 'ready', 'marked as not the hold yet');
     assert.equal(btn(c, 41).textContent, 'stop');
     c.advance(1000);
     assert.equal(clock(c, 41), 'ready 4');
@@ -96,7 +116,7 @@ test('start begins a get-ready count, ready 5 down to ready 1, and only then the
 
     c.advance(250);
     assert.equal(clock(c, 41), '10', 'at 5 s the hold begins, from its full seconds');
-    assert.equal(face.className, 'clock');
+    assert.equal(state(c), 'hold');
     assert.equal(btn(c, 41).textContent, 'stop');
     c.advance(1000);
     assert.equal(clock(c, 41), '9');
@@ -164,7 +184,7 @@ test('a tab that slept through the get-ready comes back in the hold, at the righ
     c.jump(6500);                                           // 7.5 s since the tap: 2.5 s into the hold, and no tick fired
     c.document.dispatchEvent(new c.window.Event('visibilitychange'));
     assert.equal(clock(c, 41), '8');
-    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock');
+    assert.equal(state(c), 'hold');
     c.advance(250);
     assert.equal(clock(c, 41), '8', '2.75 s in');
     c.advance(1000);
@@ -224,7 +244,7 @@ test('a redraw during the get-ready does not reset it', async () => {
     c.rowFor(31).querySelector('.nums').click();                        // opens an edit panel: the whole card is rebuilt
     assert.ok(c.rowFor(31).classList.contains('editing'));
     assert.equal(clock(c, 41), 'ready 3');
-    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock ready');
+    assert.equal(state(c), 'ready');
     assert.deepEqual(shown(c), ['41:stop']);
     c.rowFor(31).querySelector('.edit .acts .btn.ghost').click();        // and again
     c.advance(3000);
@@ -272,17 +292,16 @@ test('calling off a get-ready that was started during a rest brings the rest bac
   } finally { c.close(); }
 });
 
-test('the get-ready reads as one line, "ready 3": the word small beside the number', async () => {
+test('the get-ready is said in words beside its number, and never reads as the hold', async () => {
   const c = await timed();
   try {
     c.press(btn(c, 41));
     c.advance(2000);
-    const face = c.rowFor(41).querySelector('.clock');
-    assert.equal(face.textContent, 'ready 3');
-    assert.equal(face.querySelector('small').textContent, 'ready');
+    assert.equal(bar(c).querySelector('.nlbl').textContent, 'get ready');
+    assert.equal(bar(c).querySelector('.nbig').textContent, '3');
     c.advance(3000);
-    assert.equal(face.querySelector('small'), null, 'gone once the hold counts');
-    assert.equal(face.textContent, '10');
+    assert.equal(bar(c).querySelector('.nlbl').textContent, 'hold', 'the word changes with the count');
+    assert.equal(bar(c).querySelector('.nbig').textContent, '10');
   } finally { c.close(); }
 });
 
@@ -291,7 +310,7 @@ test('with READY_S at 0 a hold begins at the tap, as it did before there was a g
   try {
     c.press(btn(c, 41));
     assert.equal(clock(c, 41), '10');
-    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock');
+    assert.equal(state(c), 'hold');
     c.advance(6400);
     c.press(btn(c, 41));
     await c.settle();
@@ -301,13 +320,13 @@ test('with READY_S at 0 a hold begins at the tap, as it did before there was a g
 
 // ── the count ────────────────────────────────────────────────────────────────
 
-test('after the get-ready the hold counts down from its seconds, large on the row, and the control reads stop', async () => {
+test('after the get-ready the hold counts down from its seconds, and the control reads stop', async () => {
   const c = await timed();
   try {
     go(c, 41);
     assert.equal(clock(c, 41), '10');
     assert.deepEqual(shown(c), ['41:stop'], 'one timer at a time: the other rows\' start is put away while it counts');
-    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock', 'the count itself: not the get-ready, not the rest');
+    assert.equal(state(c), 'hold', 'the count itself: not the get-ready, not the rest');
     c.advance(1000);
     assert.equal(clock(c, 41), '9');
     c.advance(3000);
@@ -374,14 +393,14 @@ test('a hold of a minute or more counts down as m:ss', async () => {
 
 // ── the rest ─────────────────────────────────────────────────────────────────
 
-test('after zero the row counts the rest up, for show only, until the next hold is started', async () => {
+test('after zero the rest counts up, for show only, until the next hold is started', async () => {
   const c = await timed();
   try {
     go(c, 41);
     c.advance(10000);
     await c.settle();
     assert.equal(clock(c, 41), 'rest 0:00');
-    assert.ok(c.rowFor(41).querySelector('.clock').classList.contains('rest'));
+    assert.equal(state(c), 'rest');
     assert.deepEqual(shown(c), ['42:start', '43:start', '51:start'], 'the done row has no control; the others have start again');
     c.advance(23000);
     assert.equal(clock(c, 41), 'rest 0:23');
@@ -512,7 +531,7 @@ test('a refresh during the rest brings the news and leaves the rest counting', a
     assert.equal(c.text(51), '30 s', 'the refresh landed');
     assert.ok(c.rowFor(44), 'the card was rebuilt with the new row');
     assert.equal(clock(c, 41), 'rest 0:05', 'the rest kept its count');
-    assert.equal(c.document.querySelectorAll('.clock:not([hidden])').length, 1);
+    assert.equal(c.document.querySelectorAll('#now').length, 1, 'one clock');
     c.advance(5000);
     await c.settle();
     assert.equal(clock(c, 41), 'rest 0:10');
@@ -586,40 +605,46 @@ const loud = (over = {}, opts = {}) => boot(climber({ timer: true, ...over }), {
 // what has sounded by now, as [ms since `since`, hz, seconds]: a beep stopped before it began was never heard
 const heard = (c, since = 0) => c.sound.beeps.filter((b) => !b.cut && b.at <= c.now()).map((b) => [b.at - since, b.hz, b.len]);
 
-test('a hold beeps twice: short at "ready 1", then longer and higher at zero', async () => {
+// Since 2026-12-28 a hold is counted IN: a short beep at ready 3, 2 and 1 (it was one, at ready 1). An even count
+// is something to pull on to; one beep a second before the hold was a surprise each time.
+test('a hold is counted in by three short beeps, at ready 3, 2 and 1, and ends on a longer, higher tone', async () => {
   const c = await loud();
   try {
     const tap = c.now();
     c.press(btn(c, 41));
     assert.equal(c.sound.made, 1, 'the sound is opened inside the tap on start, the one moment a page may open it');
     assert.equal(c.sound.resumed, 1);
-    c.advance(3750);
-    assert.equal(clock(c, 41), 'ready 2');
-    assert.deepEqual(heard(c, tap), [], 'ready 5 to ready 2 are quiet');
+    c.advance(1750);
+    assert.equal(clock(c, 41), 'ready 4');
+    assert.deepEqual(heard(c, tap), [], 'ready 5 and ready 4 are quiet');
     c.advance(250);
+    assert.equal(clock(c, 41), 'ready 3');
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [2000], 'with the number, not a tick after it');
+    c.advance(2000);
     assert.equal(clock(c, 41), 'ready 1');
-    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000], 'with the number, not a tick after it');
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [2000, 3000, 4000], 'one a second: an even count to pull on to');
     c.advance(1000 + 9750);
-    assert.equal(heard(c, tap).length, 1, 'the hold itself is quiet');
+    assert.equal(heard(c, tap).length, 3, 'the hold itself is quiet');
     c.advance(250);
     const all = heard(c, tap);
-    assert.deepEqual(all.map(([at]) => at), [4000, 15000], 'zero: the 5 s of ready and the 10 s hold after the tap');
-    const [[, hz1, len1], [, hz2, len2]] = all;
-    assert.ok(hz2 > hz1, 'the second is higher');
-    assert.ok(len2 >= 2 * len1, 'and clearly longer: it cannot be taken for the first');
+    assert.deepEqual(all.map(([at]) => at), [2000, 3000, 4000, 15000], 'zero: the 5 s of ready and the 10 s hold after the tap');
+    const [[, hz1, len1], , , [, hz2, len2]] = all;
+    assert.equal(new Set(all.slice(0, 3).map(([, hz, len]) => hz + '/' + len)).size, 1, 'the three are the same beep');
+    assert.ok(hz2 > hz1, 'the last is higher');
+    assert.ok(len2 >= 2 * len1, 'and clearly longer: it cannot be taken for one of the three');
     for (const [, hz, len] of all) {
       assert.ok(hz >= 600 && hz <= 3000, 'a pitch a phone speaker carries: ' + hz);
       assert.ok(len >= 0.1 && len <= 1, 'a beep, not a tone: ' + len);
     }
     c.advance(30000);
     await c.settle();
-    assert.equal(c.sound.beeps.length, 2, 'the rest is quiet');
+    assert.equal(c.sound.beeps.length, 4, 'the rest is quiet');
     assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}']);
     assert.deepEqual(c.errors, []);
   } finally { c.close(); }
 });
 
-test('every hold gets its own two beeps, from the one sound the first tap opened', async () => {
+test('every hold gets its own beeps, from the one sound the first tap opened', async () => {
   const c = await loud();
   try {
     go(c, 41);
@@ -630,8 +655,8 @@ test('every hold gets its own two beeps, from the one sound the first tap opened
     c.press(btn(c, 42));
     c.advance(READY + 10000);
     await c.settle();
-    assert.deepEqual(heard(c, tap).map(([at]) => at).filter((at) => at >= 0), [4000, 15000]);
-    assert.equal(c.sound.beeps.length, 4);
+    assert.deepEqual(heard(c, tap).map(([at]) => at).filter((at) => at >= 0), [2000, 3000, 4000, 15000]);
+    assert.equal(c.sound.beeps.length, 8);
     assert.equal(c.sound.made, 1);
   } finally { c.close(); }
 });
@@ -643,15 +668,15 @@ test('a hold of another length: the end beep is at ITS zero', async () => {
     c.press(btn(c, 51));                                    // the 8 s lock-off
     c.advance(READY + 8000);
     await c.settle();
-    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000, 13000]);
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [2000, 3000, 4000, 13000]);
   } finally { c.close(); }
 });
 
-test('called off during the get-ready: no beep, then or later', async () => {
+test('called off before the count-in: no beep, then or later', async () => {
   const c = await loud();
   try {
     c.press(btn(c, 41));
-    c.advance(2000);
+    c.advance(1500);
     c.press(btn(c, 41));
     c.advance(30000);
     await c.settle();
@@ -659,7 +684,7 @@ test('called off during the get-ready: no beep, then or later', async () => {
   } finally { c.close(); }
 });
 
-test('called off in the last second of the get-ready, after its beep: the end beep never comes', async () => {
+test('called off in the last second of the get-ready, after its beeps: the end tone never comes', async () => {
   const c = await loud();
   try {
     const tap = c.now();
@@ -668,7 +693,7 @@ test('called off in the last second of the get-ready, after its beep: the end be
     c.press(btn(c, 41));
     c.advance(30000);
     await c.settle();
-    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000]);
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [2000, 3000, 4000]);
     assert.deepEqual(sets(c), []);
   } finally { c.close(); }
 });
@@ -683,14 +708,14 @@ test('a hold stopped early never gets the end beep, even stopped a moment before
       c.press(btn(c, 41));
       c.advance(30000);
       await c.settle();
-      assert.deepEqual(heard(c, tap).map(([at]) => at), [4000], 'stopped ' + ms + ' ms into the hold');
+      assert.deepEqual(heard(c, tap).map(([at]) => at), [2000, 3000, 4000], 'stopped ' + ms + ' ms into the hold');
       assert.equal(sets(c).length, 1);
     } finally { c.close(); }
   }
 });
 
 test('ticking the set by hand ends its beeps too, getting ready or holding', async () => {
-  for (const wait of [2000, READY + 3000]) {
+  for (const wait of [1800, 2500, READY + 3000]) {   // 1800: the first beep is already on the sound's clock, 200 ms ahead
     const c = await loud();
     try {
       const tap = c.now();
@@ -700,7 +725,7 @@ test('ticking the set by hand ends its beeps too, getting ready or holding', asy
       await c.settle();
       c.advance(30000);
       await c.settle();
-      assert.deepEqual(heard(c, tap).map(([at]) => at), wait > 4000 ? [4000] : [], 'ticked ' + wait + ' ms after the tap');
+      assert.deepEqual(heard(c, tap).map(([at]) => at), wait > 4000 ? [2000, 3000, 4000] : wait > 2000 ? [2000] : [], 'ticked ' + wait + ' ms after the tap');
     } finally { c.close(); }
   }
 });

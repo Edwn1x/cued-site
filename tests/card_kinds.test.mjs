@@ -80,7 +80,7 @@ test('ticking a hold keeps its text, and saves only that it was done', async () 
     assert.equal(last(c), 'POST /card/api/set/41 {"done":true}');
     assert.equal(c.text(41), '10 s', 'and once the backend has answered');
     assert.ok(c.rowFor(41).classList.contains('done'));
-    assert.equal(c.document.getElementById('prog').textContent, '1 / 6 sets');
+    assert.equal(c.document.getElementById('prog').textContent, '1 of 6 sets');
   } finally { c.close(); }
 });
 
@@ -126,7 +126,7 @@ test('a kind the page does not know is the row\'s text and a tick: it opens, and
     await c.settle();
     assert.equal(last(c), 'POST /card/api/set/61 {"done":true}');
     assert.equal(c.text(61), '40 m');
-    assert.equal(c.document.getElementById('prog').textContent, '1 / 4 sets');
+    assert.equal(c.document.getElementById('prog').textContent, '1 of 4 sets');
 
     c.tap(c.rowFor(62).querySelector('.circle'));
     await c.settle();
@@ -139,6 +139,7 @@ test('a kind the page does not know still unticks', async () => {
   const st = climber({ exercises: [kex('farmer_carry', 'carry', [kset(61, { w: 70 }, true, { text: '40 m' })])], set_count: 1, done_count: 1 });
   const c = await boot(st);
   try {
+    c.document.querySelector('.ex .fold').click();         // every set done: the exercise is folded to one line until it is opened
     c.tap(c.rowFor(61).querySelector('.circle'));
     await c.settle();
     assert.equal(last(c), 'POST /card/api/set/61 {"done":false}');
@@ -450,7 +451,7 @@ test('pounds count weight × reps rows only: added weight adds reps, never pound
     assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> so far');
     c.tap(c.rowFor(31).querySelector('.circle'));          // +45 × 5: not a 225 lb lift
     assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> · <b>5 reps</b> so far', 'at once');
-    assert.equal(c.document.getElementById('prog').textContent, '2 / 8 sets');
+    assert.equal(c.document.getElementById('prog').textContent, '2 of 8 sets');
     await c.settle();
     assert.equal(vol(c).innerHTML, '<b>1,080 lb</b> · <b>5 reps</b> so far');
   } finally { c.close(); }
