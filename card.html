@@ -353,6 +353,7 @@ button{font:inherit}
   function setBoxes(form, sets, chosen, onpick){
     const offered = Array.isArray(state.kinds) ? state.kinds.filter((k, i, all) => knows(k) && all.indexOf(k) === i) : [];
     let kind = !offered.length ? null : offered.includes(chosen) ? chosen : offered.includes('load') ? 'load' : offered[0];
+    let picked = offered.includes(chosen);   // a choice they tapped; the one shown before that is only where the boxes start
     let box = {};
     const nums3 = document.createElement('div'); nums3.className = 'nums3';
     const detail = document.createElement('input'); detail.type = 'text'; detail.className = 'detail-in'; detail.placeholder = 'detail, e.g. 20 mm edge'; detail.maxLength = 40; detail.autocomplete = 'off';
@@ -380,7 +381,7 @@ button{font:inherit}
       const mark = () => { for (const b of group.querySelectorAll('.kind')){ const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
       for (const k of offered){
         const b = document.createElement('button'); b.type = 'button'; b.className = 'kind'; b.dataset.kind = k; b.setAttribute('role', 'radio'); b.textContent = KINDS[k];
-        b.addEventListener('click', () => { kind = k; onpick(k); mark(); draw(); });
+        b.addEventListener('click', () => { kind = k; picked = true; onpick(k); mark(); draw(); });
         group.appendChild(b);
       }
       mark(); form.appendChild(group);
@@ -392,6 +393,9 @@ button{font:inherit}
       if (box.reps) body.reps = box.reps.value;
       body.sets = box.sets.value || sets;
       if (!kind) return body;   // no kinds offered: exactly what was always sent
+      // Left on the choice it opened with, nothing is said about the kind: the backend decides, as it does for the
+      // coach (what this lift was the last time they did it, else what the library says it is).
+      if (!picked && kind === 'load') return body;
       body.kind = kind;
       if (box.seconds && box.seconds.value !== '') body.seconds = Number(box.seconds.value);
       if (kind === 'dist'){

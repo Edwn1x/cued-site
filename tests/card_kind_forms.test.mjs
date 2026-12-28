@@ -120,10 +120,26 @@ test('the boxes follow the choice, and every kind but weight × reps has one opt
 
 // ── what an add sends, kind by kind ──────────────────────────────────────────
 
-test('add, weight × reps chosen: today\'s body plus the kind', async () => {
+// The choice they never touched is not sent. The backend then decides, as it does for the coach: what this lift was
+// the last time they did it (a dead hang stays a hold on its edge), else what the library says (push-ups are reps).
+// A default sent as "load" would turn a re-added dead hang into weight × reps.
+test('add, the choice left alone: today\'s body, no kind (the backend decides)', async () => {
   const c = await boot(climber());
   try {
     const f = addForm(c);
+    assert.deepEqual(picked(f), ['weight × reps']);
+    nameOf(f).value = 'bench press'; field(f, 'lb').value = '135'; field(f, 'reps').value = '8';
+    submit(c, f);
+    await c.settle();
+    assert.equal(last(c), 'POST /card/api/exercise {"name":"bench press","weight":"135","reps":"8","sets":"3"}');
+  } finally { c.close(); }
+});
+
+test('add, weight × reps tapped: today\'s body plus the kind', async () => {
+  const c = await boot(climber());
+  try {
+    let f = addForm(c);
+    pick(f, 'timed hold'); f = c.document.querySelector('.addex form'); pick(f, 'weight × reps'); f = c.document.querySelector('.addex form');
     nameOf(f).value = 'bench press'; field(f, 'lb').value = '135'; field(f, 'reps').value = '8';
     submit(c, f);
     await c.settle();
@@ -281,7 +297,7 @@ test('an add the backend refuses reopens the form on the kind they chose', async
 
 // ── swap ─────────────────────────────────────────────────────────────────────
 
-test('swap, weight × reps chosen: today\'s body plus the kind', async () => {
+test('swap, the choice left alone: today\'s body, no kind (the backend decides)', async () => {
   const c = await boot(climber());
   try {
     const f = swapForm(c, 'weighted pull up');
@@ -291,7 +307,7 @@ test('swap, weight × reps chosen: today\'s body plus the kind', async () => {
     nameOf(f).value = 'lat pulldown'; field(f, 'lb').value = '120'; field(f, 'reps').value = '10';
     submit(c, f);
     await c.settle();
-    assert.equal(last(c), 'POST /card/api/exercise/weighted_pull_up/swap {"name":"lat pulldown","weight":"120","reps":"10","sets":"2","kind":"load"}');
+    assert.equal(last(c), 'POST /card/api/exercise/weighted_pull_up/swap {"name":"lat pulldown","weight":"120","reps":"10","sets":"2"}');
   } finally { c.close(); }
 });
 
