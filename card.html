@@ -151,6 +151,9 @@ button{font:inherit}
 .row.editing .tm{margin-top:4px}
 .clock{font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
 .clock.rest{font-size:15px;font-weight:400;color:var(--ink-2)}
+/* getting ready: the number as large as the count it leads into, but light and gray with the word beside it, so it is never read as the hold */
+.clock.ready{font-weight:400;color:var(--ink-3)}
+.clock.ready small{font-size:13px}
 .tbtn{min-width:72px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--fill);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .tbtn:active{background:var(--line)}
 /* "a set is:" in the + exercise and swap forms */
@@ -555,14 +558,23 @@ button{font:inherit}
 
   // ── the hold timer (only when state.timer === true: an open card's hold rows) ──
   // Hangboard sessions run on a clock, and a chalky hand is bad at small taps. Each hold row not yet done has a
-  // `start`: it counts the hold DOWN from the set's seconds, large on the row, and at zero ticks the set done
-  // (saved as planned). The row then counts the rest UP ("rest 0:23", display only) until the next hold is started
-  // or the page is left. While a hold counts the control reads `stop`, which saves the seconds really held.
+  // `start`. Tapped, the row first gets ready: "ready 5" … "ready 1" (READY_S), because the phone is on the floor
+  // or a shelf and a hold that began at the tap had lost two or three seconds before the hands were on the edge.
+  // Then it counts the hold DOWN from the set's seconds, large on the row, and at zero ticks the set done (saved as
+  // planned). The row then counts the rest UP ("rest 0:23", display only) until the next hold is started or the
+  // page is left. From the tap to zero the control reads `stop`: while getting ready it calls the whole thing off
+  // (nothing is sent, the row is back to `start`); once the hold counts it saves the seconds really held, which
+  // are counted from when the HOLD began, never from the tap.
   // One at a time. `timing` is all there is to it: which set, the seconds being counted down (null once it is
-  // resting) and when that began. Rows are drawn FROM it (drawTimer), so render(), patch() and a refresh can
-  // rebuild everything else without resetting or doubling the count. Time is Date.now() against `t0`, never a
-  // count of ticks, so a tab that slept comes back to the right number.
-  let timing = null, ticker = null;   // { id, hold: seconds | null, t0 }
+  // resting) and `t0`, when that began. For a hold, `t0` is when the hold itself begins: READY_S after the tap, so
+  // it is still ahead while the row gets ready, and "getting ready" is nothing more than `now < t0`. Everything
+  // that is true while a hold counts is therefore true while it gets ready (one at a time, the other rows' `start`
+  // put away, the refresh waiting), and with READY_S at 0 a hold begins at the tap as it did before there was a
+  // get-ready. Rows are drawn FROM `timing` (drawTimer), so render(), patch() and a refresh can rebuild everything
+  // else without resetting or doubling the count. Time is Date.now() against `t0`, never a count of ticks, so a
+  // tab that slept comes back to the right number: in the get-ready, in the hold, or past it.
+  const READY_S = 5;                  // seconds of "ready N" between the tap on `start` and the hold
+  let timing = null, ticker = null;   // { id, hold: seconds | null, t0, was: the rest a start interrupted, if any }
   const timerOn = (ex) => state.timer === true && state.session.status !== 'done' && kindOf(ex) === 'hold' && !ex.ghost;
   const findSet = (id) => { for (const ex of state.exercises) for (const st of ex.sets) if (st.id === id) return st; return null; };
   const holdOf = (st) => Number(st.actual_seconds ?? st.planned_seconds) || 0;
@@ -594,25 +606,32 @@ button{font:inherit}
   function timerTap(id){
     const st = findSet(id); if (!st) return;
     if (timing && timing.id === id && timing.hold !== null){   // stop
+      // still getting ready: nothing began, so nothing is saved. A rest that the start interrupted is counting again.
+      if (Date.now() < timing.t0){ setTiming(timing.was || null); return patch(); }
       const held = Math.floor((Date.now() - timing.t0) / 1000);
       if (held >= timing.hold) return tick();                  // it ran out under the thumb: done as planned
       setTiming({ id, hold: null, t0: Date.now() });
       return toggle(st, Math.max(1, held));
     }
     if (st.done || (timing && timing.hold !== null) || !holdOf(st)) return;
-    setTiming({ id, hold: holdOf(st), t0: Date.now() });        // start (and the end of any rest that was counting)
+    setTiming({ id, hold: holdOf(st), t0: Date.now() + READY_S * 1000, was: timing });   // start: get ready, then hold (and the end of any rest that was counting)
     patch();
   }
-  // A timed row's clock and control, from `timing`: the big count and `stop` while its hold counts, "rest m:ss"
-  // after, else `start` (put away on a done row, and on every other row while a hold is counting).
+  // A timed row's clock and control, from `timing`: "ready N" and then the big count, with `stop`, from the tap
+  // until its hold ends; "rest m:ss" after; else `start` (put away on a done row, and on every other row from the
+  // moment one is tapped until its hold ends).
   function drawTimer(row, st){
     const tm = row.querySelector('.tm'); if (!tm) return;
     const face = tm.firstChild, btn = tm.lastChild;
     const mine = timing !== null && timing.id === st.id, counting = mine && timing.hold !== null;
-    const since = mine ? (Date.now() - timing.t0) / 1000 : 0, left = counting ? Math.max(0, Math.ceil(timing.hold - since)) : 0;
-    const text = !mine ? '' : counting ? (left < 60 ? String(left) : clock(left)) : 'rest ' + clock(Math.floor(since));
-    if (face.textContent !== text) face.textContent = text;
-    face.className = 'clock' + (mine && !counting ? ' rest' : '');
+    const since = mine ? (Date.now() - timing.t0) / 1000 : 0;   // below 0 while it gets ready: the hold's t0 is still ahead
+    const ready = counting && since < 0, left = counting ? Math.max(0, Math.ceil(ready ? -since : timing.hold - since)) : 0;
+    const text = !mine ? '' : ready ? 'ready ' + left : counting ? (left < 60 ? String(left) : clock(left)) : 'rest ' + clock(Math.floor(since));
+    if (face.textContent !== text){
+      face.textContent = ready ? '' : text;
+      if (ready){ const word = document.createElement('small'); word.textContent = 'ready'; face.append(word, ' ' + left); }
+    }
+    face.className = 'clock' + (ready ? ' ready' : mine && !counting ? ' rest' : '');
     face.hidden = !mine;
     btn.textContent = counting ? 'stop' : 'start';
     btn.hidden = !(counting || (!st.done && !(timing && timing.hold !== null) && holdOf(st) > 0));
@@ -802,7 +821,7 @@ button{font:inherit}
     } catch (e) { fail('couldn’t reach cued. check your connection and try again.'); }
   }
   async function poll(){
-    // …and not while a hold is counting down: nothing on the card should move under a thumb that is about to hit stop
+    // …and not from the tap on `start` until its hold ends: nothing on the card should move under a thumb that is about to hit stop
     if (!state || document.visibilityState !== 'visible' || editing !== null || adding || inflight || (timing && timing.hold !== null)) return;
     try {
       const res = await fetch(API + '/card/api/session', { headers: H, cache: 'no-store' });

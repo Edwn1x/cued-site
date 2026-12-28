@@ -1,7 +1,9 @@
 // The hold timer (2026-12-27). Hangboard sessions run on a clock and a chalky hand is bad at small taps. When the
 // backend says the timer is on for them (`state.timer === true`), each hold row not yet done gets a `start`
-// control: it counts the hold down, ticks the set at zero, then counts the rest up until the next hold starts.
-// `stop` saves the time actually held. One timer at a time; it lives through re-renders and the 5-second poll.
+// control: a short get-ready count (`ready 5` … `ready 1`: the phone is on the floor and the hands are not on the
+// edge yet), then it counts the hold down, ticks the set at zero, and counts the rest up until the next hold starts.
+// `stop` saves the time actually held, or, during the get-ready, calls the whole thing off. One timer at a time; it
+// lives through re-renders and the 5-second poll.
 //
 // Time here is the test's: boot(..., { clock: true }) gives the page a Date.now() and a setInterval that move only
 // on advance(ms) (each interval fires when it falls due) or jump(ms) (the clock alone, as in a backgrounded tab).
@@ -11,12 +13,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { boot, climber, kset } from './harness.mjs';
 
+const PAGE = readFileSync(new URL('../card.html', import.meta.url), 'utf8');
+const READY = 5000;   // the page's READY_S, in ms: the get-ready count before a hold begins
 const timed = (over = {}) => boot(climber({ timer: true, ...over }), { clock: true });
 const btn = (c, id) => { const b = c.rowFor(id).querySelector('.tbtn'); return b && !b.hidden ? b : null; };
 const clock = (c, id) => { const k = c.rowFor(id).querySelector('.clock'); return k && !k.hidden ? k.textContent : null; };
 const shown = (c) => [...c.document.querySelectorAll('.tbtn')].filter((b) => !b.hidden).map((b) => b.closest('.row').dataset.set + ':' + b.textContent);
 const sets = (c) => c.wire.filter((w) => w.startsWith('POST /card/api/set/'));
 const gets = (c) => c.wire.filter((w) => w.startsWith('GET')).length;
+// tap start and wait out the get-ready: the hold begins as this returns
+const go = (c, id) => { c.press(btn(c, id)); c.advance(READY); };
 const exBox = (c, label) => [...c.document.querySelectorAll('.ex')].find((b) => b.querySelector('.name span').firstChild.textContent === label);
 
 // ── where the control is ─────────────────────────────────────────────────────
@@ -45,7 +51,7 @@ test('with the timer on, every hold row not yet done has a start control, and no
 });
 
 test('the start control is big enough for a chalky thumb: at least 44px each way', () => {
-  const css = readFileSync(new URL('../card.html', import.meta.url), 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
+  const css = PAGE.match(/<style>([\s\S]*?)<\/style>/)[1];
   const rule = (css.match(/(?:^|\})\s*\.tbtn\{([^}]*)\}/) || [, ''])[1];
   const px = (prop) => Number((rule.match(new RegExp('(?:^|;)' + prop + ':(\\d+)px')) || [, 0])[1]);
   assert.ok(px('min-height') >= 44, 'min-height: ' + rule);
@@ -65,15 +71,243 @@ test('a hold with no seconds on it has nothing to count: no start', async () => 
   try { assert.deepEqual(shown(c), ['41:start', '42:start', '43:start']); } finally { c.close(); }
 });
 
-// ── the count ────────────────────────────────────────────────────────────────
+// ── get ready ────────────────────────────────────────────────────────────────
+// On a hangboard the phone is on the floor or a shelf. A hold that began at the tap had lost two or three seconds
+// before the hands were on the edge, and at zero the page ticked the set as the full planned time.
 
-test('start counts the hold down from its seconds, large on the row, and the control reads stop', async () => {
+test('start begins a get-ready count, ready 5 down to ready 1, and only then the hold', async () => {
   const c = await timed();
   try {
     c.press(btn(c, 41));
+    assert.equal(clock(c, 41), 'ready 5');
+    const face = c.rowFor(41).querySelector('.clock');
+    assert.equal(face.className, 'clock ready', 'marked as not the hold yet');
+    assert.equal(btn(c, 41).textContent, 'stop');
+    c.advance(1000);
+    assert.equal(clock(c, 41), 'ready 4');
+    c.advance(2000);
+    assert.equal(clock(c, 41), 'ready 2');
+    c.advance(1750);
+    assert.equal(clock(c, 41), 'ready 1', '4.75 s in');
+    assert.equal(c.text(41), '10 s', 'the row still says what the hold is');
+    assert.ok(!c.rowFor(41).classList.contains('done'));
+    await c.settle();
+    assert.deepEqual(sets(c), [], 'nothing is saved while it gets ready');
+
+    c.advance(250);
+    assert.equal(clock(c, 41), '10', 'at 5 s the hold begins, from its full seconds');
+    assert.equal(face.className, 'clock');
+    assert.equal(btn(c, 41).textContent, 'stop');
+    c.advance(1000);
+    assert.equal(clock(c, 41), '9');
+    c.advance(9000);
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}'], 'zero, 15 s after the tap: done as planned');
+    assert.deepEqual(c.errors, []);
+  } finally { c.close(); }
+});
+
+test('the page says how long the get-ready is in one place: READY_S = 5', () => {
+  assert.match(PAGE, /const READY_S = 5;/);
+});
+
+test('stop during the get-ready calls it off: nothing is sent, nothing is saved, the row is back to start', async () => {
+  const c = await timed();
+  try {
+    const before = gets(c), sent = c.wire.length, writes = () => c.wire.filter((w) => !w.startsWith('GET'));
+    c.press(btn(c, 41));
+    c.advance(2000);
+    assert.equal(clock(c, 41), 'ready 3');
+    c.press(btn(c, 41));
+    assert.equal(clock(c, 41), null);
+    assert.deepEqual(shown(c), ['41:start', '42:start', '43:start', '51:start']);
+    assert.ok(!c.rowFor(41).classList.contains('done'));
+    assert.equal(c.text(41), '10 s');
+    assert.ok(!c.rowFor(41).querySelector('.nums').classList.contains('edited'));
+    await c.settle();
+    assert.equal(c.wire.length, sent, 'neither tap sent anything at all');
+    c.advance(4000);                                        // past where the hold would have begun
+    await c.settle();
+    assert.deepEqual(writes(), [], 'nothing is saved');
+    assert.equal(gets(c), before + 1, 'and the 5-second refresh is running again');
+    assert.equal(clock(c, 41), null);
+    c.advance(20000);                                       // and past where it would have ended
+    await c.settle();
+    assert.deepEqual(writes(), []);
+    assert.ok(!c.rowFor(41).classList.contains('done'));
+
+    c.press(btn(c, 41));
+    assert.equal(clock(c, 41), 'ready 5', 'started again, it gets the whole count again');
+  } finally { c.close(); }
+});
+
+test('a hold stopped early saves the seconds held since the HOLD began: the get-ready is never counted', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.advance(READY + 3200);
+    assert.equal(clock(c, 41), '7');
+    c.press(btn(c, 41));
+    assert.equal(c.text(41), '3 s');
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true,"actual_seconds":3}'], '3, not 8');
+    assert.equal(clock(c, 41), 'rest 0:00');
+  } finally { c.close(); }
+});
+
+test('a tab that slept through the get-ready comes back in the hold, at the right number', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.advance(1000);
+    assert.equal(clock(c, 41), 'ready 4');
+    c.jump(6500);                                           // 7.5 s since the tap: 2.5 s into the hold, and no tick fired
+    c.document.dispatchEvent(new c.window.Event('visibilitychange'));
+    assert.equal(clock(c, 41), '8');
+    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock');
+    c.advance(250);
+    assert.equal(clock(c, 41), '8', '2.75 s in');
+    c.advance(1000);
+    assert.equal(clock(c, 41), '7');
+    await c.settle();
+    assert.deepEqual(sets(c), []);
+  } finally { c.close(); }
+});
+
+test('a tab that slept through the get-ready AND the hold: done as planned, the rest counts from when the hold ended', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.jump(READY + 10000 + 20000);
+    c.document.dispatchEvent(new c.window.Event('visibilitychange'));
+    assert.ok(c.rowFor(41).classList.contains('done'));
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}']);
+    assert.equal(clock(c, 41), 'rest 0:20');
+  } finally { c.close(); }
+});
+
+test('one at a time holds for the get-ready too: the other rows\' start is put away, and none can begin', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    assert.deepEqual(shown(c), ['41:stop']);
+    c.rowFor(42).querySelector('.tbtn').click();            // a click that reaches the put-away control anyway
+    assert.equal(clock(c, 42), null);
+    assert.equal(clock(c, 41), 'ready 5');
+    assert.deepEqual(shown(c), ['41:stop']);
+    c.advance(2000);
+    assert.deepEqual(shown(c), ['41:stop']);
+  } finally { c.close(); }
+});
+
+test('the 5-second refresh waits during the get-ready', async () => {
+  const c = await timed();
+  try {
+    const before = gets(c);
+    c.advance(3000);
+    c.state.exercises[2].sets[0].planned_seconds = 30;      // lock-off 8 s → 30 s, changed elsewhere
+    c.press(btn(c, 41));
+    c.advance(2500);                                        // the refresh falls due 2 s into the get-ready
+    await c.settle();
+    assert.equal(clock(c, 41), 'ready 3');
+    assert.equal(gets(c), before, 'no refresh');
+    assert.equal(c.text(51), '8 s', 'nothing moved under the thumb');
+  } finally { c.close(); }
+});
+
+test('a redraw during the get-ready does not reset it', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.advance(2000);
+    c.rowFor(31).querySelector('.nums').click();                        // opens an edit panel: the whole card is rebuilt
+    assert.ok(c.rowFor(31).classList.contains('editing'));
+    assert.equal(clock(c, 41), 'ready 3');
+    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock ready');
+    assert.deepEqual(shown(c), ['41:stop']);
+    c.rowFor(31).querySelector('.edit .acts .btn.ghost').click();        // and again
+    c.advance(3000);
+    assert.equal(clock(c, 41), '10');
+    c.advance(10000);
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}'], 'one timer reached zero, once');
+  } finally { c.close(); }
+});
+
+test('ticking the set by hand during the get-ready: done as planned, and the rest starts', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.advance(2000);
+    c.tap(c.rowFor(41).querySelector('.circle'));
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}']);
+    assert.equal(clock(c, 41), 'rest 0:00');
+    c.advance(20000);
+    await c.settle();
+    assert.equal(sets(c).length, 1, 'the hold that never began does not save it again');
+    assert.equal(clock(c, 41), 'rest 0:20');
+  } finally { c.close(); }
+});
+
+test('calling off a get-ready that was started during a rest brings the rest back, still counting', async () => {
+  const c = await timed();
+  try {
+    go(c, 41);
+    c.advance(10000);
+    await c.settle();
+    c.advance(20000);
+    assert.equal(clock(c, 41), 'rest 0:20');
+    c.press(btn(c, 42));
+    assert.equal(clock(c, 41), null);
+    assert.equal(clock(c, 42), 'ready 5');
+    c.advance(2000);
+    c.press(btn(c, 42));                                                 // stop: not yet
+    assert.equal(clock(c, 42), null);
+    assert.equal(clock(c, 41), 'rest 0:22', 'the rest never stopped being true');
+    assert.deepEqual(shown(c), ['42:start', '43:start', '51:start']);
+    await c.settle();
+    assert.equal(sets(c).length, 1, 'only the first hold was ever saved');
+  } finally { c.close(); }
+});
+
+test('the get-ready reads as one line, "ready 3": the word small beside the number', async () => {
+  const c = await timed();
+  try {
+    c.press(btn(c, 41));
+    c.advance(2000);
+    const face = c.rowFor(41).querySelector('.clock');
+    assert.equal(face.textContent, 'ready 3');
+    assert.equal(face.querySelector('small').textContent, 'ready');
+    c.advance(3000);
+    assert.equal(face.querySelector('small'), null, 'gone once the hold counts');
+    assert.equal(face.textContent, '10');
+  } finally { c.close(); }
+});
+
+test('with READY_S at 0 a hold begins at the tap, as it did before there was a get-ready', async () => {
+  const c = await boot(climber({ timer: true }), { clock: true, html: PAGE.replace('const READY_S = 5;', 'const READY_S = 0;') });
+  try {
+    c.press(btn(c, 41));
+    assert.equal(clock(c, 41), '10');
+    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock');
+    c.advance(6400);
+    c.press(btn(c, 41));
+    await c.settle();
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true,"actual_seconds":6}']);
+  } finally { c.close(); }
+});
+
+// ── the count ────────────────────────────────────────────────────────────────
+
+test('after the get-ready the hold counts down from its seconds, large on the row, and the control reads stop', async () => {
+  const c = await timed();
+  try {
+    go(c, 41);
     assert.equal(clock(c, 41), '10');
     assert.deepEqual(shown(c), ['41:stop'], 'one timer at a time: the other rows\' start is put away while it counts');
-    assert.ok(c.rowFor(41).querySelector('.clock').classList.contains('clock') && !c.rowFor(41).querySelector('.clock').classList.contains('rest'));
+    assert.equal(c.rowFor(41).querySelector('.clock').className, 'clock', 'the count itself: not the get-ready, not the rest');
     c.advance(1000);
     assert.equal(clock(c, 41), '9');
     c.advance(3000);
@@ -89,7 +323,7 @@ test('start counts the hold down from its seconds, large on the row, and the con
 test('the count is the clock\'s, not a count of ticks: it reads the time that has really passed', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.jump(4200);                 // the tab slept: no tick fired
     c.advance(250);               // one tick, 4.45 s in
     assert.equal(clock(c, 41), '6');
@@ -99,7 +333,7 @@ test('the count is the clock\'s, not a count of ticks: it reads the time that ha
 test('at zero the set is ticked done, saved as planned, once', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(10000);
     assert.ok(c.rowFor(41).classList.contains('done'), 'ticked at once');
     await c.settle();
@@ -117,7 +351,7 @@ test('a hold edited before it starts counts down from the edited seconds, and ze
   st.exercises[1].sets[0] = kset(41, { s: 10 }, false, { actual_seconds: 12, edited: true });
   const c = await boot(st, { clock: true });
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     assert.equal(clock(c, 41), '12');
     c.advance(12000);
     await c.settle();
@@ -131,7 +365,7 @@ test('a hold of a minute or more counts down as m:ss', async () => {
   st.exercises[2].sets[0] = kset(51, { s: 90 });
   const c = await boot(st, { clock: true });
   try {
-    c.press(btn(c, 51));
+    go(c, 51);
     assert.equal(clock(c, 51), '1:30');
     c.advance(31000);
     assert.equal(clock(c, 51), '59');
@@ -143,7 +377,7 @@ test('a hold of a minute or more counts down as m:ss', async () => {
 test('after zero the row counts the rest up, for show only, until the next hold is started', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(10000);
     await c.settle();
     assert.equal(clock(c, 41), 'rest 0:00');
@@ -157,9 +391,11 @@ test('after zero the row counts the rest up, for show only, until the next hold 
     assert.equal(sets(c).length, 1, 'the rest saves nothing');
 
     c.press(btn(c, 42));
-    assert.equal(clock(c, 41), null, 'the rest ends when the next hold starts');
-    assert.equal(clock(c, 42), '10');
+    assert.equal(clock(c, 41), null, 'the rest ends when the next hold is started');
+    assert.equal(clock(c, 42), 'ready 5');
     assert.deepEqual(shown(c), ['42:stop']);
+    c.advance(READY);
+    assert.equal(clock(c, 42), '10');
   } finally { c.close(); }
 });
 
@@ -168,7 +404,7 @@ test('after zero the row counts the rest up, for show only, until the next hold 
 test('stop saves the time actually held, and the set is done', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(6400);
     c.press(btn(c, 41));
     assert.ok(c.rowFor(41).classList.contains('done'));
@@ -179,7 +415,7 @@ test('stop saves the time actually held, and the set is done', async () => {
     assert.equal(c.text(41), '6 s');
     assert.equal(clock(c, 41), 'rest 0:00', 'and the rest starts');
     assert.deepEqual(shown(c), ['42:start', '43:start', '51:start']);
-    c.advance(5100);              // the face is redrawn four times a second: 11.5 s in, 5.1 s since the stop at 6.4
+    c.advance(5100);              // the face is redrawn four times a second: 5.1 s since the stop, which was 6.4 s into the hold
     assert.equal(clock(c, 41), 'rest 0:05');
   } finally { c.close(); }
 });
@@ -187,7 +423,7 @@ test('stop saves the time actually held, and the set is done', async () => {
 test('stopped in the first second, one second is saved', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(300);
     c.press(btn(c, 41));
     await c.settle();
@@ -198,7 +434,7 @@ test('stopped in the first second, one second is saved', async () => {
 test('ticking the set by hand while its hold counts ends the count and starts the rest', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(3000);
     c.tap(c.rowFor(41).querySelector('.circle'));
     await c.settle();
@@ -214,7 +450,7 @@ test('ticking the set by hand while its hold counts ends the count and starts th
 test('unticking the set that is resting puts the rest away and start back', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(10000);
     await c.settle();
     c.tap(c.rowFor(41).querySelector('.circle'));
@@ -229,7 +465,7 @@ test('unticking the set that is resting puts the rest away and start back', asyn
 test('a redraw mid-hold does not reset or double the timer', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(4000);
     c.rowFor(31).querySelector('.nums').click();                        // opens an edit panel: the whole card is rebuilt
     assert.ok(c.rowFor(31).classList.contains('editing'));
@@ -254,10 +490,10 @@ test('the 5-second refresh waits while a hold counts, so nothing moves under the
     await c.settle();
     assert.equal(gets(c), before + 1, 'idle, the page refreshes every 5 seconds');
     c.state.exercises[2].sets[0].planned_seconds = 30;   // lock-off 8 s → 30 s, changed elsewhere
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(9000);
     await c.settle();
-    assert.equal(gets(c), before + 1, 'not while a hold counts');
+    assert.equal(gets(c), before + 1, 'not while it gets ready, not while the hold counts');
     assert.equal(clock(c, 41), '1');
     assert.equal(c.text(51), '8 s');
   } finally { c.close(); }
@@ -266,7 +502,7 @@ test('the 5-second refresh waits while a hold counts, so nothing moves under the
 test('a refresh during the rest brings the news and leaves the rest counting', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(10000);
     await c.settle();
     c.state.exercises[2].sets[0].planned_seconds = 30;
@@ -288,9 +524,9 @@ test('a refresh during the rest brings the news and leaves the rest counting', a
 test('back from the background after the hold ran out: done as planned, and the rest counts from when it ended', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.advance(2000);
-    c.jump(58000);                                                       // a minute since start, no tick fired
+    c.jump(58000);                                                       // a minute since the hold began, no tick fired
     c.document.dispatchEvent(new c.window.Event('visibilitychange'));
     assert.ok(c.rowFor(41).classList.contains('done'));
     await c.settle();
@@ -302,7 +538,7 @@ test('back from the background after the hold ran out: done as planned, and the 
 test('a save that fails gives the row back: not done, start again', async () => {
   const c = await timed();
   try {
-    c.press(btn(c, 41));
+    go(c, 41);
     c.refuse('session closed');
     c.advance(10000);
     await c.settle();
@@ -312,21 +548,23 @@ test('a save that fails gives the row back: not done, start again', async () => 
   } finally { c.close(); }
 });
 
-test('removing the set under a running timer just ends it', async () => {
-  const c = await timed();
-  try {
-    c.press(btn(c, 41));
-    c.advance(2000);
-    c.swipe(c.rowFor(41), { dx: -70 });
-    c.press(c.rowFor(41).querySelector('.swipeact'));
-    await c.settle();
-    assert.equal(c.rowFor(41), undefined);
-    c.advance(20000);
-    await c.settle();
-    assert.deepEqual(sets(c), [], 'nothing is saved for a set that is gone');
-    assert.deepEqual(shown(c), ['42:start', '43:start', '51:start']);
-    assert.deepEqual(c.errors, []);
-  } finally { c.close(); }
+test('removing the set under a running timer just ends it, getting ready or holding', async () => {
+  for (const wait of [2000, READY + 2000]) {
+    const c = await timed();
+    try {
+      c.press(btn(c, 41));
+      c.advance(wait);
+      c.swipe(c.rowFor(41), { dx: -70 });
+      c.press(c.rowFor(41).querySelector('.swipeact'));
+      await c.settle();
+      assert.equal(c.rowFor(41), undefined);
+      c.advance(20000);
+      await c.settle();
+      assert.deepEqual(sets(c), [], 'nothing is saved for a set that is gone');
+      assert.deepEqual(shown(c), ['42:start', '43:start', '51:start']);
+      assert.deepEqual(c.errors, []);
+    } finally { c.close(); }
+  }
 });
 
 test('a tap on start or stop never ticks the row by itself', async () => {
