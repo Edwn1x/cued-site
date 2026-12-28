@@ -247,20 +247,46 @@ button{font:inherit}
     } catch (e) { toast('offline — will retry on the next refresh'); return null; }
     finally { inflight--; }
   }
+  // A row's handlers are bound when the row is drawn, and a row is redrawn in place (patch) when a server answer
+  // replaces the state, so the set or exercise a handler was given can be one from an answer ago. An action
+  // therefore looks up the one it is about, by id, in the state as it is now. Without this only the first tap
+  // after the card opened showed at once; every later one changed an object the page no longer draws from and
+  // showed when the server answered.
+  const setBy = (id) => { for (const ex of state.exercises) for (const x of ex.sets) if (x.id === id) return x; return null; };
+  const cur = (st) => setBy(st.id) || st;
+  const curEx = (ex) => state.exercises.find((x) => x.slug === ex.slug) || ex;
+  // Ticks the server has not answered yet: set id → what the tap asked for. An answer is the truth about everything
+  // except these (it may have been written before the tap reached the server), so whenever one is taken as the
+  // state (`take`) they are put back over it. Without this, two ticks inside one round trip blinked: the first
+  // tick's answer took the second one back until its own answer came. `said` is what the server last said about
+  // that set, which is where it goes back to if its save does not land.
+  const asked = new Map(); let asks = 0;
   // `held` (the hold timer, stopped early): the set is done and these are the seconds it was really held for.
-  async function toggle(st, held){
-    const before = { ...st };
-    st.done = !st.done;
+  function mark(st, done, held){
+    st.done = done;
     const timed = ['seconds', 'distance_m'].filter((f) => ('planned_' + f) in st);   // only a set that was sent with them
-    if (st.done){
+    if (done){
       st.actual_weight = st.actual_weight ?? st.planned_weight; st.actual_reps = st.actual_reps ?? st.planned_reps;
       for (const f of timed) st['actual_' + f] = st['actual_' + f] ?? st['planned_' + f];
       if (held !== undefined){ st.actual_seconds = held; st.edited = held !== Number(st.planned_seconds); }
     }
     else { st.actual_weight = null; st.actual_reps = null; for (const f of timed) st['actual_' + f] = null; st.pr = null; st.edited = false; }
-    recount(); patch();
-    const data = await api('POST', '/card/api/set/' + st.id, held === undefined ? { done: st.done } : { done: true, actual_seconds: held });
-    if (data){ if (data.pr) toast(data.pr); state = data; } else Object.assign(st, before);
+  }
+  function take(data){
+    state = data;
+    for (const [id, a] of asked){ const x = setBy(id); if (!x) continue; a.said = { ...x }; if (x.done !== a.done) mark(x, a.done, a.held); }
+    if (asked.size) recount();
+  }
+  async function toggle(st, held){
+    st = cur(st);
+    const id = st.id, want = held === undefined ? !st.done : true, mine = ++asks, prev = asked.get(id);
+    asked.set(id, { done: want, held, mine, said: prev ? prev.said : { ...st } });   // a second tap before the first is answered: the server's last word is still the first one's
+    mark(st, want, held); recount(); patch();
+    const data = await api('POST', '/card/api/set/' + id, held === undefined ? { done: want } : { done: true, actual_seconds: held });
+    const a = asked.get(id), last = !!a && a.mine === mine;   // false: a later tap on this set has taken over
+    if (last) asked.delete(id);
+    if (data){ if (data.pr) toast(data.pr); take(data); }
+    else if (last){ const x = setBy(id); if (x){ Object.assign(x, a.said); recount(); } }   // not saved: the set, the count and the pounds go back
     patch();
   }
   // `vals`: the numbers the row's kind is edited in, keyed as they are sent — { actual_weight, actual_reps } for
@@ -269,30 +295,32 @@ button{font:inherit}
     // Saving numbers just saves numbers — it no longer completes the set. Omit `done`
     // so the server preserves the current done state (edit a weight without checking
     // it off; a done set keeps its numbers updated). Completion stays the circle tap.
+    st = cur(st);
     const before = { ...st };
     let edited = false;
     for (const k in vals){ st[k] = Number(vals[k]); if (Number(vals[k]) !== Number(st[k.replace('actual_', 'planned_')])) edited = true; }
     st.edited = edited;
     editing = null; recount(); render();
     const data = await api('POST', '/card/api/set/' + st.id, vals);
-    if (data){ if (data.pr) toast(data.pr); state = data; } else Object.assign(st, before);
+    if (data){ if (data.pr) toast(data.pr); take(data); } else { Object.assign(st, before); recount(); }   // the count and the pounds go back with it
     render();
   }
   async function removeSet(st){
     for (const ex of state.exercises) ex.sets = ex.sets.filter((x) => x.id !== st.id);
     editing = null; recount(); render();
     const data = await api('DELETE', '/card/api/set/' + st.id);
-    if (data) state = data; else await load();
+    if (data) take(data); else await load();
     render();
   }
   async function addSet(ex){
+    ex = curEx(ex);
     const last = ex.sets[ex.sets.length - 1];
     const ghost = { id: tmpId--, index: ex.sets.length, planned_weight: last ? last.planned_weight : 0, planned_reps: last ? last.planned_reps : 0,
                     actual_weight: null, actual_reps: null, done: false, edited: false, pr: null, ghost: true };
     if (last) for (const k of ['planned_seconds', 'planned_distance_m', 'text']) if (k in last) ghost[k] = last[k];   // a hold's next set is drawn as a hold
     ex.sets.push(ghost); recount(); render();
     const data = await api('POST', '/card/api/set', { exercise: ex.slug });
-    if (data) state = data; else ex.sets = ex.sets.filter((x) => x !== ghost);
+    if (data) take(data); else { ex.sets = ex.sets.filter((x) => x !== ghost); recount(); }
     render();
   }
   // No browser dialogs: the Spectrum extension's web view swallows confirm() — the
@@ -319,9 +347,10 @@ button{font:inherit}
     btn.addEventListener('touchcancel', stop, { passive: true });
   }
   async function removeExercise(ex){
+    ex = curEx(ex);
     const keep = state.exercises; state.exercises = state.exercises.filter((x) => x !== ex); armed = null; recount(); render();
     const data = await api('DELETE', '/card/api/exercise/' + encodeURIComponent(ex.slug));
-    if (data) state = data; else state.exercises = keep;
+    if (data) take(data); else { state.exercises = keep; recount(); }
     render();
   }
   let swapping = null;   // exercise slug with the swap form open
@@ -331,7 +360,7 @@ button{font:inherit}
   // `body` for both: { name, weight, reps, sets } as always, plus kind / seconds / distance_m / detail when a kind was chosen (setBoxes).
   async function swapExercise(ex, body){
     const data = await api('POST', '/card/api/exercise/' + encodeURIComponent(ex.slug) + '/swap', body);
-    if (data){ swapping = null; state = data; toast('swapped'); }
+    if (data){ swapping = null; take(data); toast('swapped'); }
     render();
   }
   async function addExercise(body){
@@ -345,7 +374,7 @@ button{font:inherit}
     }
     adding = false; state.exercises.push(ghost); recount(); render();
     const data = await api('POST', '/card/api/exercise', body);
-    if (data) state = data; else { state.exercises = state.exercises.filter((x) => x !== ghost); adding = true; }
+    if (data) take(data); else { state.exercises = state.exercises.filter((x) => x !== ghost); adding = true; }
     render();
   }
   // The number boxes of the + exercise and swap forms, appended to `form`. With no `state.kinds` they are the
@@ -877,7 +906,7 @@ button{font:inherit}
       if (res.status === 401) return fail('that link has expired. text me and i’ll send a fresh one.');
       const data = await res.json();
       if (!data || !data.ok) return fail('couldn’t load your session right now.');
-      state = data; render();
+      take(data); render();
     } catch (e) { fail('couldn’t reach cued. check your connection and try again.'); }
   }
   async function poll(){
@@ -886,7 +915,7 @@ button{font:inherit}
     try {
       const res = await fetch(API + '/card/api/session', { headers: H, cache: 'no-store' });
       const data = await res.json();
-      if (data && data.ok && data.updated_at !== state.updated_at){ state = data; patch(); }
+      if (data && data.ok && data.updated_at !== state.updated_at){ take(data); patch(); }
     } catch (e) {}
   }
   // save: every tap already persisted; this confirms it. A page can't dismiss the
@@ -897,7 +926,7 @@ button{font:inherit}
   async function finish(){
     const sl = $('slide'); sl.classList.add('done');
     const data = await api('POST', '/card/api/finish', {});
-    if (data){ state = data; render(); toast('logged — summary’s in your thread'); }
+    if (data){ take(data); render(); toast('logged — summary’s in your thread'); }
     else { sl.classList.remove('done'); $('knob').style.left = ''; $('slidefill').style.width = ''; }
   }
   (function slider(){

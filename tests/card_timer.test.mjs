@@ -779,3 +779,27 @@ test('a card without the timer never opens sound', async () => {
     } finally { c.close(); }
   }
 });
+
+// ── a hold's seconds are kept over an answer that does not know about them ────
+// The tick fix keeps what each unanswered tap asked for over any answer the page takes. For a hold stopped early
+// that is the seconds held as well as the tick: an answer to an earlier tap on another set says this one is not
+// done, and the row must not go back to its planned seconds (or lose its tick) until its own answer lands.
+test('a hold stopped early keeps its tick and its seconds when another set\'s answer lands first', async () => {
+  const c = await timed();
+  try {
+    go(c, 41); c.advance(3200);
+    const real = c.window.fetch, gates = []; let sent = 0, answered = 0;
+    c.window.fetch = async (...a) => { const mine = sent++; let open; const gate = new Promise((r) => { open = r; }); gates[mine] = open; const res = await real(...a); await gate; return res; };
+    const answer = async () => { await c.settle(); gates[answered++](); await c.settle(); };
+    c.tap(c.rowFor(31).querySelector('.circle'));     // a tick on another set, still on its way
+    c.press(btn(c, 41));                              // the hold, stopped at 3 s, right behind it
+    assert.equal(c.text(41), '3 s');
+    await answer();                                   // the answer to 31's tick: to it, 41 is not done
+    assert.equal(c.rowFor(41).classList.contains('done'), true, 'the hold stays ticked');
+    assert.equal(c.text(41), '3 s', 'with the seconds really held');
+    await answer();
+    assert.equal(c.rowFor(41).classList.contains('done'), true);
+    assert.equal(c.text(41), '3 s');
+    assert.deepEqual(sets(c), ['POST /card/api/set/31 {"done":true}', 'POST /card/api/set/41 {"done":true,"actual_seconds":3}']);
+  } finally { c.close(); }
+});
