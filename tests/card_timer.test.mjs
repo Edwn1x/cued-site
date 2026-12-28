@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { boot, climber, kset } from './harness.mjs';
+import { boot, climber, fixture, kset } from './harness.mjs';
 
 const PAGE = readFileSync(new URL('../card.html', import.meta.url), 'utf8');
 const READY = 5000;   // the page's READY_S, in ms: the get-ready count before a hold begins
@@ -575,4 +575,207 @@ test('a tap on start or stop never ticks the row by itself', async () => {
     assert.deepEqual(sets(c), []);
     assert.ok(!c.rowFor(41).classList.contains('done'));
   } finally { c.close(); }
+});
+
+// ── the two beeps ────────────────────────────────────────────────────────────
+// A hang is done looking at the edge, not at a phone on the floor: without a sound the only way to know the hold
+// began, or ended, was to look down. One short beep at "ready 1" (get on), one longer and higher when the hold
+// reaches zero (come off). A page may only make sound after a tap, so the tap on `start` is where the sound is
+// opened. A phone or a view with no sound gets the timer as it was: every test above runs with none.
+const loud = (over = {}, opts = {}) => boot(climber({ timer: true, ...over }), { clock: true, audio: true, ...opts });
+// what has sounded by now, as [ms since `since`, hz, seconds]: a beep stopped before it began was never heard
+const heard = (c, since = 0) => c.sound.beeps.filter((b) => !b.cut && b.at <= c.now()).map((b) => [b.at - since, b.hz, b.len]);
+
+test('a hold beeps twice: short at "ready 1", then longer and higher at zero', async () => {
+  const c = await loud();
+  try {
+    const tap = c.now();
+    c.press(btn(c, 41));
+    assert.equal(c.sound.made, 1, 'the sound is opened inside the tap on start, the one moment a page may open it');
+    assert.equal(c.sound.resumed, 1);
+    c.advance(3750);
+    assert.equal(clock(c, 41), 'ready 2');
+    assert.deepEqual(heard(c, tap), [], 'ready 5 to ready 2 are quiet');
+    c.advance(250);
+    assert.equal(clock(c, 41), 'ready 1');
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000], 'with the number, not a tick after it');
+    c.advance(1000 + 9750);
+    assert.equal(heard(c, tap).length, 1, 'the hold itself is quiet');
+    c.advance(250);
+    const all = heard(c, tap);
+    assert.deepEqual(all.map(([at]) => at), [4000, 15000], 'zero: the 5 s of ready and the 10 s hold after the tap');
+    const [[, hz1, len1], [, hz2, len2]] = all;
+    assert.ok(hz2 > hz1, 'the second is higher');
+    assert.ok(len2 >= 2 * len1, 'and clearly longer: it cannot be taken for the first');
+    for (const [, hz, len] of all) {
+      assert.ok(hz >= 600 && hz <= 3000, 'a pitch a phone speaker carries: ' + hz);
+      assert.ok(len >= 0.1 && len <= 1, 'a beep, not a tone: ' + len);
+    }
+    c.advance(30000);
+    await c.settle();
+    assert.equal(c.sound.beeps.length, 2, 'the rest is quiet');
+    assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}']);
+    assert.deepEqual(c.errors, []);
+  } finally { c.close(); }
+});
+
+test('every hold gets its own two beeps, from the one sound the first tap opened', async () => {
+  const c = await loud();
+  try {
+    go(c, 41);
+    c.advance(10000);
+    await c.settle();
+    c.advance(20000);                                       // resting
+    const tap = c.now();
+    c.press(btn(c, 42));
+    c.advance(READY + 10000);
+    await c.settle();
+    assert.deepEqual(heard(c, tap).map(([at]) => at).filter((at) => at >= 0), [4000, 15000]);
+    assert.equal(c.sound.beeps.length, 4);
+    assert.equal(c.sound.made, 1);
+  } finally { c.close(); }
+});
+
+test('a hold of another length: the end beep is at ITS zero', async () => {
+  const c = await loud();
+  try {
+    const tap = c.now();
+    c.press(btn(c, 51));                                    // the 8 s lock-off
+    c.advance(READY + 8000);
+    await c.settle();
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000, 13000]);
+  } finally { c.close(); }
+});
+
+test('called off during the get-ready: no beep, then or later', async () => {
+  const c = await loud();
+  try {
+    c.press(btn(c, 41));
+    c.advance(2000);
+    c.press(btn(c, 41));
+    c.advance(30000);
+    await c.settle();
+    assert.deepEqual(heard(c), []);
+  } finally { c.close(); }
+});
+
+test('called off in the last second of the get-ready, after its beep: the end beep never comes', async () => {
+  const c = await loud();
+  try {
+    const tap = c.now();
+    c.press(btn(c, 41));
+    c.advance(4500);
+    c.press(btn(c, 41));
+    c.advance(30000);
+    await c.settle();
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [4000]);
+    assert.deepEqual(sets(c), []);
+  } finally { c.close(); }
+});
+
+test('a hold stopped early never gets the end beep, even stopped a moment before zero', async () => {
+  for (const ms of [3200, 9800, 9990]) {
+    const c = await loud();
+    try {
+      const tap = c.now();
+      go(c, 41);
+      c.advance(ms);
+      c.press(btn(c, 41));
+      c.advance(30000);
+      await c.settle();
+      assert.deepEqual(heard(c, tap).map(([at]) => at), [4000], 'stopped ' + ms + ' ms into the hold');
+      assert.equal(sets(c).length, 1);
+    } finally { c.close(); }
+  }
+});
+
+test('ticking the set by hand ends its beeps too, getting ready or holding', async () => {
+  for (const wait of [2000, READY + 3000]) {
+    const c = await loud();
+    try {
+      const tap = c.now();
+      c.press(btn(c, 41));
+      c.advance(wait);
+      c.tap(c.rowFor(41).querySelector('.circle'));
+      await c.settle();
+      c.advance(30000);
+      await c.settle();
+      assert.deepEqual(heard(c, tap).map(([at]) => at), wait > 4000 ? [4000] : [], 'ticked ' + wait + ' ms after the tap');
+    } finally { c.close(); }
+  }
+});
+
+test('a tab that slept through both moments does not beep late', async () => {
+  const c = await loud();
+  try {
+    c.press(btn(c, 41));
+    c.jump(READY + 10000 + 20000);
+    c.document.dispatchEvent(new c.window.Event('visibilitychange'));
+    c.advance(5000);
+    await c.settle();
+    assert.ok(c.rowFor(41).classList.contains('done'));
+    assert.deepEqual(c.sound.beeps, [], 'a beep 20 s late is noise');
+  } finally { c.close(); }
+});
+
+test('back mid-hold after sleeping through the get-ready: only the end beep, at zero', async () => {
+  const c = await loud();
+  try {
+    const tap = c.now();
+    c.press(btn(c, 41));
+    c.advance(1000);
+    c.jump(6500);                                           // 7.5 s since the tap: 2.5 s into the hold
+    c.document.dispatchEvent(new c.window.Event('visibilitychange'));
+    c.advance(7500);
+    await c.settle();
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [15000]);
+    assert.equal(c.sound.beeps.length, 1, 'the get-on beep it slept through was never made');
+  } finally { c.close(); }
+});
+
+test('with READY_S at 0 there is no get-ready and so no first beep: only the one at zero', async () => {
+  const c = await loud({}, { html: PAGE.replace('const READY_S = 5;', 'const READY_S = 0;') });
+  try {
+    const tap = c.now();
+    c.press(btn(c, 41));
+    c.advance(10000);
+    await c.settle();
+    assert.deepEqual(heard(c, tap).map(([at]) => at), [10000]);
+    assert.equal(c.sound.beeps.length, 1);
+  } finally { c.close(); }
+});
+
+test('a phone that refuses sound gets the timer as it was: silent, and nothing breaks', async () => {
+  for (const audio of ['refuses', 'deaf']) {
+    const c = await boot(climber({ timer: true }), { clock: true, audio });
+    try {
+      go(c, 41);
+      assert.equal(clock(c, 41), '10', audio);
+      c.advance(10000);
+      await c.settle();
+      assert.deepEqual(sets(c), ['POST /card/api/set/41 {"done":true}'], audio);
+      assert.equal(clock(c, 41), 'rest 0:00', audio);
+      c.press(btn(c, 42));                                  // and the next one, called off
+      c.advance(2000);
+      c.press(btn(c, 42));
+      await c.settle();
+      assert.equal(clock(c, 42), null, audio);
+      assert.deepEqual(c.sound.beeps, [], audio);
+      assert.deepEqual(c.errors, [], audio);
+    } finally { c.close(); }
+  }
+});
+
+test('a card without the timer never opens sound', async () => {
+  for (const state of [climber(), fixture()]) {
+    const c = await boot(state, { clock: true, audio: true });
+    try {
+      for (const row of c.rows().slice(0, 3)) c.tap(row.querySelector('.circle'));
+      await c.settle();
+      c.advance(20000);
+      await c.settle();
+      assert.equal(c.sound.made, 0);
+      assert.deepEqual(c.errors, []);
+    } finally { c.close(); }
+  }
 });

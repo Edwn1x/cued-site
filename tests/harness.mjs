@@ -134,10 +134,44 @@ function answer(state, method, path, body, ids) {
 //   clock  the page's Date.now() and setInterval are the test's: nothing moves until advance(ms), which fires each
 //          interval when it falls due (the hold timer's tick, the 5-second poll); jump(ms) moves the time alone,
 //          the way a backgrounded tab's timers stop while the clock runs on.
-export async function boot(state = fixture(), { html: page = html, clock = false } = {}) {
+//   audio  jsdom has no sound, as some phones' views have none. `true` gives the page an AudioContext on the test's
+//          clock that writes down every beep put on it (c.sound.beeps: { at: ms on the test's clock, hz, len:
+//          seconds, cut: stopped before it began }); 'refuses' = opening it throws; 'deaf' = it opens, then
+//          refuses to resume and to make anything.
+export async function boot(state = fixture(), { html: page = html, clock = false, audio = false } = {}) {
   const calls = [], wire = [], errors = [], refusals = [], ids = { next: 1000 };
   let now = 1_800_000_000_000;
   const intervals = [];
+  const sound = { made: 0, resumed: 0, beeps: [] };
+  class FakeAudio {
+    constructor() {
+      if (audio === 'refuses') throw new Error('NotAllowedError');
+      sound.made++; this.born = now; this.state = 'suspended'; this.destination = {};
+    }
+    get currentTime() { return (now - this.born) / 1000; }
+    resume() {
+      sound.resumed++;
+      if (audio === 'deaf') return Promise.reject(new Error('NotAllowedError'));
+      this.state = 'running';
+      return Promise.resolve();
+    }
+    createGain() {
+      if (audio === 'deaf') throw new Error('InvalidStateError');
+      return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect(to) { return to; } };
+    }
+    createOscillator() {
+      if (audio === 'deaf') throw new Error('InvalidStateError');
+      const ctx = this, b = { at: null, hz: 0, len: null, cut: false };
+      let from = null;
+      return {
+        type: 'sine',
+        frequency: { get value() { return b.hz; }, set value(v) { b.hz = v; } },
+        connect(to) { return to; },
+        start(when = ctx.currentTime) { from = when; b.at = Math.round(ctx.born + when * 1000); sound.beeps.push(b); },
+        stop(when = ctx.currentTime) { if (when <= from) b.cut = true; else b.len = Math.round((when - from) * 1000) / 1000; },
+      };
+    }
+  }
   const dom = new JSDOM(page, {
     url: 'http://localhost/card.html?t=tok',
     runScripts: 'dangerously',
@@ -145,6 +179,7 @@ export async function boot(state = fixture(), { html: page = html, clock = false
     beforeParse(window) {
       window.scrollTo = () => {};
       window.addEventListener('error', (e) => errors.push(e.error || e.message));   // anything the page's script throws
+      if (audio) window.AudioContext = FakeAudio;
       if (clock) {
         window.Date.now = () => now;
         window.setInterval = (fn, ms) => { const h = { fn, ms, due: now + ms }; intervals.push(h); return h; };
@@ -208,5 +243,5 @@ export async function boot(state = fixture(), { html: page = html, clock = false
   const jump = (ms) => { now += ms; for (const h of intervals) if (h.due < now) h.due = now; };
   const refuse = (error) => refusals.push(error);   // the next write is answered 400 with this line, as card_page.py refuses one
   return { dom, window, document: window.document, state, calls, wire, errors, rows, rowFor, bodyOf, text, touch, swipe, tap, press, settle,
-           posts, deletes, close, advance, jump, refuse };
+           posts, deletes, close, advance, jump, refuse, sound, now: () => now };
 }

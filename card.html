@@ -564,7 +564,8 @@ button{font:inherit}
   // planned). The row then counts the rest UP ("rest 0:23", display only) until the next hold is started or the
   // page is left. From the tap to zero the control reads `stop`: while getting ready it calls the whole thing off
   // (nothing is sent, the row is back to `start`); once the hold counts it saves the seconds really held, which
-  // are counted from when the HOLD began, never from the tap.
+  // are counted from when the HOLD began, never from the tap. Two beeps go with it, for eyes that are on the edge:
+  // one at "ready 1", one at zero (see "the timer's two beeps" below).
   // One at a time. `timing` is all there is to it: which set, the seconds being counted down (null once it is
   // resting) and `t0`, when that began. For a hold, `t0` is when the hold itself begins: READY_S after the tap, so
   // it is still ahead while the row gets ready, and "getting ready" is nothing more than `now < t0`. Everything
@@ -579,9 +580,60 @@ button{font:inherit}
   const findSet = (id) => { for (const ex of state.exercises) for (const st of ex.sets) if (st.id === id) return st; return null; };
   const holdOf = (st) => Number(st.actual_seconds ?? st.planned_seconds) || 0;
   function setTiming(t){
+    hush();
     timing = t;
+    if (t && t.hold !== null) cues = [{ at: t.t0 - 1000, ...BEEP.on }, { at: t.t0 + t.hold * 1000, ...BEEP.off }].filter((c) => c.at > Date.now());
     if (t && !ticker) ticker = setInterval(tick, 250);
     else if (!t && ticker){ clearInterval(ticker); ticker = null; }
+  }
+  // ── the timer's two beeps ──
+  // A hang is done looking at the edge, not at a phone on the floor: a short beep at "ready 1" (get on) and a
+  // longer, higher one when the hold reaches zero (come off). A page may only make sound after a tap, so the tap on
+  // `start` opens it (Web Audio); a phone or a view that has none, or refuses, gets the timer as it was, silent.
+  // `cues` are the beeps of the hold being timed, made with it in setTiming. The ticker puts each on the audio clock
+  // a moment ahead, at its exact time, so it lands with the number and not up to a tick after it. One whose moment
+  // was slept through is dropped (a beep twenty seconds late is noise), and when the hold is stopped, called off or
+  // ticked by hand, hush() takes back any whose moment has not come. The phone's silent switch and volume are the
+  // phone's: nothing here goes around them.
+  const BEEP = { on: { hz: 880, s: 0.15 }, off: { hz: 1320, s: 0.6 } };
+  const AHEAD_MS = 400, LATE_MS = 500;   // how far ahead a beep is put on the audio clock; how late one may still sound
+  let audio = null, cues = [];           // cues: [{ at: ms, hz, s, node: its oscillator once on the audio clock }]
+  function wake(){ const p = audio.resume(); if (p && p.catch) p.catch(() => {}); }
+  function soundOpen(){                  // called inside the tap on `start`
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audio && AC) audio = new AC();
+      if (audio && audio.state !== 'running') wake();
+    } catch (e){ audio = null; }
+  }
+  function beep(c, when){
+    const osc = audio.createOscillator(), amp = audio.createGain();
+    osc.type = 'sine'; osc.frequency.value = c.hz;
+    amp.gain.setValueAtTime(0, when);    // a 10 ms rise and a 30 ms fall: a beep that starts or ends at full level clicks
+    amp.gain.linearRampToValueAtTime(0.8, when + 0.01);
+    amp.gain.setValueAtTime(0.8, when + c.s - 0.03);
+    amp.gain.linearRampToValueAtTime(0, when + c.s);
+    osc.connect(amp); amp.connect(audio.destination);
+    osc.start(when); osc.stop(when + c.s);
+    return osc;
+  }
+  function sound(){
+    if (!audio) return;
+    const now = Date.now();
+    for (const c of cues){
+      if (c.node || c.at - now > AHEAD_MS) continue;
+      c.node = true;                     // decided, whether or not it sounds
+      if (now - c.at > LATE_MS) continue;
+      try {
+        if (audio.state !== 'running') wake();   // back from the background: the phone had put the sound to sleep
+        c.node = beep(c, audio.currentTime + Math.max(0, c.at - now) / 1000);
+      } catch (e){}
+    }
+  }
+  function hush(){
+    const now = Date.now();
+    for (const c of cues) if (c.at > now && c.node && c.node.stop){ try { c.node.stop(); } catch (e){} }
+    cues = [];
   }
   // Keeps `timing` true to the card after anything changed it: the set is gone or the card closed → no timer;
   // ticked by hand while its hold counted → the rest starts; unticked (or its save failed) while resting → no rest.
@@ -594,7 +646,7 @@ button{font:inherit}
   }
   function tick(){
     if (!timing || !state) return;
-    timerSync();
+    timerSync(); sound();
     const st = timing && findSet(timing.id);
     if (!st) return patch();
     if (timing.hold !== null && Date.now() - timing.t0 >= timing.hold * 1000){
@@ -616,6 +668,7 @@ button{font:inherit}
     if (st.done || (timing && timing.hold !== null) || !holdOf(st)) return;
     setTiming({ id, hold: holdOf(st), t0: Date.now() + READY_S * 1000, was: timing });   // start: get ready, then hold (and the end of any rest that was counting)
     patch();
+    soundOpen();   // after the count is set: opening the sound can take a tenth of a second the first time, and the count is from the tap
   }
   // A timed row's clock and control, from `timing`: "ready N" and then the big count, with `stop`, from the tap
   // until its hold ends; "rest m:ss" after; else `start` (put away on a done row, and on every other row from the
