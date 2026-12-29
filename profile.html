@@ -351,6 +351,21 @@ html.dark .card{--fill:#2C2C2E;--line:#3A3A3C}   /* on the dark card, a step up 
 .wk7 li.done i{background:var(--blue)}
 .wk7 li.done i::after{content:'';position:absolute;left:50%;top:46%;width:7px;height:12px;border:solid #fff;border-width:0 2px 2px 0;transform:translate(-50%,-50%) rotate(45deg)}
 
+/* the next workout, under the week (or leading it, for someone who hasn't trained yet) */
+.nx{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.nx-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--ink-3);margin-bottom:4px}
+.nx-h b{color:var(--ink);font-weight:600}
+.nx ul{list-style:none}
+.nx li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px;line-height:1.35}
+.nx li:last-child{border-bottom:0}
+.nx-k{color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.nx-v{flex:none;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.nx-v small{font-size:13px;color:var(--ink-3)}
+.nx-f{margin-top:8px;font-size:14px;color:var(--ink-3)}
+.today-card.lead .wk7{margin-top:0;padding-top:0;border-top:0}
+.today-card.lead .rings{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.today-card.lead .macros{margin-bottom:0}
+
 /* every panel but today reads in a narrower column */
 .narrow{max-width:680px}
 #panel-today .thread.intro{margin-top:20px}
@@ -681,7 +696,8 @@ const woType = w => w.type && w.type !== 'logged' ? String(w.type).replace(/_/g,
 function todayCard(p, tz, todayISO, wsAll){
   const t = p.targets || {}, td = p.today || {}, tr = p.training || {};
   const dateLbl = todayISO ? fmtDate(todayISO + 'T12:00:00', tz, {weekday: 'long', month: 'short', day: 'numeric'}).toLowerCase() : '';
-  let body = '';
+  const ns = tr.next_session || null;   // the next workout, before its card goes (backend plan card, 2026-12-29)
+  let body = '', week = '';
   if (has(t.calories) || has(t.protein_g)) {
     body += `<div class="rings">` + ring('ringCal', {label: 'calories', value: td.calories || 0, target: t.calories || 0, unit: 'cal'})
       + ring('ringPro', {label: 'protein', value: td.protein_g || 0, target: t.protein_g || 0, unit: 'g'}) + `</div>`;
@@ -707,15 +723,38 @@ function todayCard(p, tz, todayISO, wsAll){
     const todays = wsAll.find(w => w.local_date === todayISO);
     let next = '';
     if (todays) next = `done today: <b>${esc(woType(todays))}</b>`;
+    else if (ns && ns.today) next = `today · <b>${esc(ns.label)}</b>${ns.time ? ` · ${esc(ns.time)}` : ''}`;
+    else if (ns) next = `next · <b>${esc((L.day[ns.weekday] || ns.weekday).toLowerCase())}</b>`;
     else if (planned.has(WEEK[dow])) next = `training day${has(tr.time) ? ` · ${esc(fmtClock(tr.time))}` : ''}`;
     else if (planned.size) {
       const k = [1, 2, 3, 4, 5, 6, 7].map(j => WEEK[(dow + j) % 7]).find(x => planned.has(x));
       next = `rest day · next session <b>${esc((L.day[k] || k).toLowerCase())}</b>`;
     }
     const n = wsAll.filter(w => w.local_date && w.local_date >= dayISO(0) && w.local_date <= dayISO(6)).length;
-    if (planned.size || n) body += `<div class="wk7"><div class="wk7-h"><span>this week · <b>${n}</b> ${n === 1 ? 'session' : 'sessions'}</span>${next ? `<span class="next">${next}</span>` : ''}</div><ul aria-label="this week">${cells}</ul></div>`;
+    if (planned.size || n) week = `<div class="wk7"><div class="wk7-h"><span>this week · <b>${n}</b> ${n === 1 ? 'session' : 'sessions'}</span>${next ? `<span class="next">${next}</span>` : ''}</div><ul aria-label="this week">${cells}</ul></div>`;
   }
-  return `<section class="card today-card" aria-labelledby="todayH"><div class="c-head"><h2 class="c-t" id="todayH">today</h2><span class="c-s">${esc(dateLbl)}</span></div>${body}</section>`;
+  // Someone who hasn't trained yet opens the page from the plan card: their week and first workout lead, the rings
+  // (all at 0 that day) follow, so the plan is what shows in the half-height sheet.
+  const lead = !!(ns && ns.first);
+  const parts = lead ? week + nextSession(ns) + body : body + week + nextSession(ns);
+  return `<section class="card today-card${lead ? ' lead' : ''}" aria-labelledby="todayH"><div class="c-head"><h2 class="c-t" id="todayH">today</h2><span class="c-s">${esc(dateLbl)}</span></div>${parts}</section>`;
+}
+
+// The next workout, as its card will open: the day, the session, each lift's sets and reps. Weights come only on a
+// first card (0, theirs to fill in); after that the card sets them, so they're left out here.
+function nextSession(ns){
+  if (!ns || !(ns.exercises || []).length) return '';
+  const day = ns.today ? 'today' : (L.day[ns.weekday] || ns.weekday || '').toLowerCase();
+  const long = ns.today ? 'today' : ({mon:'monday',tue:'tuesday',wed:'wednesday',thu:'thursday',fri:'friday',sat:'saturday',sun:'sunday'})[ns.weekday] || day;
+  const n = ns.exercises.length;
+  const rows = ns.exercises.map(e => {
+    const sr = e.sets && e.reps ? (has(e.weight) ? `${e.weight} × ${e.reps}` : `${e.sets} × ${e.reps}`) : (e.reps ? `${e.reps} reps` : (e.sets ? `${e.sets} sets` : ''));
+    const extra = has(e.weight) && e.sets ? ` · ${e.sets} sets` : '';
+    return `<li><span class="nx-k">${esc(e.name)}</span><span class="nx-v">${esc(sr)}<small>${esc(extra)}</small></span></li>`;
+  }).join('');
+  const foot = ns.first && ns.exercises.some(e => has(e.weight))
+    ? `<p class="nx-f">the 0s are yours to fill in on ${ns.today ? "today's" : esc(long) + "'s"} card.</p>` : '';
+  return `<div class="nx"><div class="nx-h"><span><b>${esc(long)}</b> · ${esc(ns.label || 'workout')}</span><span>${ns.time ? esc(ns.time) + ' · ' : ''}${n} ${n === 1 ? 'lift' : 'lifts'}</span></div><ul aria-label="${esc(long)}'s workout">${rows}</ul>${foot}</div>`;
 }
 
 function progressCard(prog, lifts, wsAll, tz){
@@ -757,7 +796,14 @@ function render(p){
     + (since ? `<p class="me-s">with cued since ${esc(since)}</p>` : '') + `</div></header>`);
 
   // Cued opens, once.
-  const intro = p.onboarding_complete
+  // Someone who hasn't trained yet arrives from the plan card, often in the half-height sheet where only this bubble
+  // shows: it names their first workout, which leads the today card right under it.
+  const ns0 = tr.next_session;
+  const firstDay = ns0 && ns0.first && (ns0.exercises || []).length
+    ? (ns0.today ? 'today' : ({mon:'monday',tue:'tuesday',wed:'wednesday',thu:'thursday',fri:'friday',sat:'saturday',sun:'sunday'})[ns0.weekday]) : null;
+  const intro = firstDay
+    ? [`hey ${first}, here's your week. your first workout is ${esc(firstDay)}${ns0.time ? ` at ${esc(ns0.time)}` : ''}, it's right below.`]
+    : p.onboarding_complete
     ? [`hey ${first}, here's everything i've got on you. if anything's off, just text me and i'll fix it.`]
     : [`hey ${first}, we're still getting set up. here's what i've got so far.`];
   tabs.today.push(`<div class="thread intro">${bubbles(intro, 'cued')}</div>`);
