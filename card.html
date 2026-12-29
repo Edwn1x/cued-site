@@ -186,6 +186,12 @@ button{font:inherit}
 .kinds .kind.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
 .addex .nums3 input.time-in,.ex .swap .nums3 input.time-in{padding:0 4px}
 .addex form .kinds .kind:not(.on),.addex form input[type=text],.addex form .nums3 input{background:var(--ctl)}
+/* a distance's unit (mi / km / m), the same chips as "a set is:" */
+.dunits{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dunits .kl{font-size:13px;color:var(--ink-3);margin-right:2px}
+.dunits .kind{min-height:44px;min-width:48px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-2);font-size:14px;cursor:pointer;touch-action:manipulation}
+.dunits .kind.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:500}
+.addex form .dunits .kind:not(.on){background:var(--ctl)}
 /* ── layouts that fit the session (2026-12-28) ── */
 /* a run's pace, small beside its time */
 .nums .pace{font-size:14px;font-weight:400;color:var(--ink-3);white-space:nowrap}
@@ -271,7 +277,7 @@ button{font:inherit}
   // always was (tests/card_no_change.test.mjs holds it to a snapshot), and a kind this page does not know is
   // drawn as the row's own text (`set.text`, written by the backend) and a tick: it opens, it ticks, no more.
   // The values are what each kind is called in the "a set is:" chooser of the + exercise and swap forms.
-  const KINDS = { load: 'weight × reps', reps: 'just reps', added: 'added weight', hold: 'timed hold', dist: 'distance + time' };
+  const KINDS = { load: 'weight × reps', reps: 'just reps', added: 'added weight', hold: 'timed hold', dist: 'distance' };
   const knows = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);
   const kindOf = (ex) => (typeof ex.kind === 'string' && ex.kind) ? ex.kind : 'load';
   const isLift = (ex) => kindOf(ex) === 'load';   // only a weight × reps row moves pounds
@@ -298,11 +304,15 @@ button{font:inherit}
     if (!v) return null;
     return /^\d+(:\d{1,2}){0,2}$/.test(v) ? v.split(':').reduce((t, part) => t * 60 + Number(part), 0) : NaN;
   }
-  // metres as a person says them: whole quarter miles from half a mile up ('1 mi'), round half kilometres ('1.5 km'), else '400 m'
+  // metres as a person says them: whole quarter miles from half a mile up ('1 mi'), round half kilometres ('1.5 km'),
+  // a distance typed in miles ('1.3 mi': never a whole number of metres), on a kilogram card whole hundreds of metres
+  // from a kilometre up ('2.3 km'), else '400 m'. The same rules as the backend's workouts/kinds.distance.
   function distance(metres){
-    const m = Number(metres) || 0, quarters = Math.round(m / 402.336);
+    const m = Number(metres) || 0, quarters = Math.round(m / 402.336), miles = Math.round(m / 16.09344) / 100;
     if (quarters >= 2 && Math.abs(m - quarters * 402.336) <= 1) return fmt(quarters / 4) + ' mi';
     if (m >= 1000 && m % 500 === 0) return fmt(m / 1000) + ' km';
+    if (!Number.isInteger(m) && m >= 160 && Math.abs(m - miles * 1609.344) < 0.05) return fmt(miles) + ' mi';
+    if (unit() === 'kg' && m >= 1000 && m % 100 === 0) return fmt(m / 1000) + ' km';
     return fmt(m) + ' m';
   }
 
@@ -554,6 +564,17 @@ button{font:inherit}
     let kind = !offered.length ? null : offered.includes(chosen) ? chosen : offered.includes('load') ? 'load' : offered[0];
     let picked = offered.includes(chosen);   // a choice they tapped; the one shown before that is only where the boxes start
     let box = {};
+    // A distance is typed in miles, kilometres or metres (founder, 2026-12-28: "i cant add 1 mile it only lets me add
+    // intervals and metres"). Miles on a pound card, kilometres on a kilogram one, until they pick; sent as metres.
+    let dunit = unit() === 'kg' ? 'km' : 'mi';
+    const PER = { mi: 1609.344, km: 1000, m: 1 };
+    const units = document.createElement('div'); units.className = 'dunits'; units.setAttribute('role', 'radiogroup'); units.setAttribute('aria-label', 'distance in');
+    const ul = document.createElement('span'); ul.className = 'kl'; ul.textContent = 'distance in:'; units.appendChild(ul);
+    for (const u of ['mi', 'km', 'm']){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'kind'; b.dataset.unit = u; b.setAttribute('role', 'radio'); b.textContent = u;
+      b.addEventListener('click', () => { dunit = u; draw(); });
+      units.appendChild(b);
+    }
     const nums3 = document.createElement('div'); nums3.className = 'nums3';
     const detail = document.createElement('input'); detail.type = 'text'; detail.className = 'detail-in'; detail.placeholder = 'detail, e.g. 20 mm edge'; detail.maxLength = 40; detail.autocomplete = 'off';
     const mk = (key, lbl, val, mode, type) => { const l = document.createElement('label'); l.textContent = lbl; const i = document.createElement('input'); i.type = type || 'number'; i.inputMode = mode; i.value = val; l.appendChild(i); nums3.appendChild(l); box[key] = i; return i; };
@@ -565,13 +586,16 @@ button{font:inherit}
       if (k === 'added') mk('weight', '+' + unit(), '', 'decimal');
       if (k === 'hold'){ mk('seconds', 'sec', '', 'numeric'); mk('weight', '+' + unit(), '', 'decimal').placeholder = 'optional'; }
       if (k === 'dist'){
-        mk('distance_m', 'metres', '', 'decimal');
+        for (const b of units.querySelectorAll('.kind')){ const on = b.dataset.unit === dunit; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+        if (!units.isConnected) nums3.before(units);
+        mk('distance', dunit, '', 'decimal').placeholder = dunit === 'm' ? '400' : dunit === 'km' ? '5' : '1';
         // a text box, so the phone's keyboard has a colon: '1:32', or plain seconds
         const t = mk('time', 'time', '', 'text', 'text'); t.className = 'time-in'; t.placeholder = '1:32'; t.autocomplete = 'off';
       }
       if (k === 'load' || k === 'reps' || k === 'added') mk('reps', 'reps', '', 'numeric');
       mk('sets', 'sets', String(sets), 'numeric');
       for (const key in box) if (key in typed) box[key].value = typed[key];
+      if (k !== 'dist') units.remove();
       if (k === 'load') detail.remove(); else nums3.after(detail);
     };
     if (kind){
@@ -598,8 +622,9 @@ button{font:inherit}
       body.kind = kind;
       if (box.seconds && box.seconds.value !== '') body.seconds = Number(box.seconds.value);
       if (kind === 'dist'){
-        const m = Number(box.distance_m.value), t = clockIn(box.time.value);
-        if (!(m > 0)){ box.distance_m.focus(); return null; }
+        const typed = String(box.distance.value).trim().replace(',', '.');
+        const m = typed === '' ? NaN : Math.round(Number(typed) * PER[dunit] * 1e4) / 1e4, t = clockIn(box.time.value);
+        if (!(m >= 10 && m <= 100000)){ box.distance.focus(); return null; }   // what the backend takes: 10 m to 100 km
         if (Number.isNaN(t)){ box.time.focus(); return null; }
         if (t !== null) body.seconds = t;
         body.distance_m = m;
