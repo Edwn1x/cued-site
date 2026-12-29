@@ -206,6 +206,10 @@ button{font:inherit}
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 @keyframes settle{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ex .fold{animation:none}}
+/* an open finished exercise folds back with a tap on the chevron beside its name (founder, 2026-12-28: once opened it could not be closed again) */
+.ex .refold{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:auto;padding:0;border:0;border-radius:14px;background:none;color:var(--ink-3);cursor:pointer;touch-action:manipulation}
+.ex .refold svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ex .name .refold + .more{margin-left:-6px}
 /* ── the clock in the bar (only on a card that keeps time) ── */
 /* resting: one row above the total. The clock is the thing to read, so the total goes quiet under it. */
 .now{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 2px}
@@ -1087,7 +1091,7 @@ button{font:inherit}
   // ── finished exercises fold (an open card, for people the build is on for: `kinds` is in their state) ──
   // Once every set of an exercise is done it is drawn as one line (its name, how many sets, a check), so the card
   // gets shorter as the session goes and the exercise being done is near the top. A tap on the line opens it, and
-  // what was opened by hand is never folded again in this opening. One that is already finished when the card
+  // what was opened by hand is never folded again in this opening by the timer; the chevron beside its name folds it. One that is already finished when the card
   // opens starts folded. Nothing may move under a thumb, so an exercise folds only when all of this is true: its
   // LAST set is done and saved; the card has not been touched or scrolled for FOLD_MS; no panel, form or menu is
   // open; no hold is getting ready or counting. The row that is up next stays where it is on the screen (the page
@@ -1186,6 +1190,14 @@ button{font:inherit}
       const nm = document.createElement('span'); nm.textContent = ex.label;
       name.appendChild(nm);
       const alive = !closed && !ex.ghost, out = alive && (menu === ex.slug || swapping === ex.slug || armed === ex.slug || hinted === ex.slug);
+      if (folds() && finished(ex)){
+        // finished and open (opened by hand, or not folded yet): the chevron folds it to its line again
+        const rf = document.createElement('button'); rf.type = 'button'; rf.className = 'refold';
+        rf.setAttribute('aria-expanded', 'true'); rf.setAttribute('aria-label', 'fold ' + ex.label);
+        rf.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg>';
+        rf.addEventListener('click', () => { opened.delete(ex.slug); folded.add(ex.slug); if (menu === ex.slug) menu = null; render(); });
+        name.appendChild(rf);
+      }
       if (alive){
         const more = document.createElement('button'); more.type = 'button'; more.className = 'more';
         more.setAttribute('aria-label', 'swap or remove ' + ex.label); more.setAttribute('aria-expanded', out ? 'true' : 'false');
