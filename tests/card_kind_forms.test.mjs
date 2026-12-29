@@ -14,6 +14,8 @@ const options = (form) => [...form.querySelectorAll('.kinds .kind')].map((b) => 
 const picked = (form) => [...form.querySelectorAll('.kinds .kind.on')].map((b) => b.textContent);
 const pick = (form, name) => [...form.querySelectorAll('.kinds .kind')].find((b) => b.textContent === name).click();
 const nameOf = (form) => form.querySelector('input[type=text]');
+const units = (form) => [...form.querySelectorAll('.dunits .kind')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : ''));
+const unitPick = (form, u) => [...form.querySelectorAll('.dunits .kind')].find((b) => b.textContent === u).click();
 const detailOf = (form) => form.querySelector('.detail-in');
 const submit = (c, form) => form.dispatchEvent(new c.window.Event('submit', { bubbles: true, cancelable: true }));
 const last = (c) => c.wire[c.wire.length - 1];
@@ -63,11 +65,11 @@ test('with state.kinds each form has one chooser, "a set is:", one option per ki
   } finally { c.close(); }
 });
 
-test('the chooser offers distance + time only when the backend does, follows its order, and skips a kind it does not know', async () => {
+test('the chooser offers distance only when the backend does, follows its order, and skips a kind it does not know', async () => {
   const a = await boot(climber({ kinds: ALL }));
   const b = await boot(climber({ kinds: ['hold', 'carry', 'load', 'hold'] }));
   try {
-    assert.deepEqual(options(addForm(a)), ['weight × reps', 'just reps', 'added weight', 'timed hold', 'distance + time']);
+    assert.deepEqual(options(addForm(a)), ['weight × reps', 'just reps', 'added weight', 'timed hold', 'distance']);
     const f = addForm(b);
     assert.deepEqual(options(f), ['timed hold', 'weight × reps']);
     assert.deepEqual(picked(f), ['weight × reps'], 'weight × reps is the default wherever it sits');
@@ -96,7 +98,7 @@ test('the boxes follow the choice, and every kind but weight × reps has one opt
     const f = addForm(c);
     nameOf(f).value = 'dead hang';
     field(f, 'sets').value = '6';
-    const expect = { 'just reps': ['reps', 'sets'], 'added weight': ['+lb', 'reps', 'sets'], 'timed hold': ['sec', '+lb', 'sets'], 'distance + time': ['metres', 'time', 'sets'] };
+    const expect = { 'just reps': ['reps', 'sets'], 'added weight': ['+lb', 'reps', 'sets'], 'timed hold': ['sec', '+lb', 'sets'], 'distance': ['mi', 'time', 'sets'] };
     for (const [name, boxes] of Object.entries(expect)) {
       pick(f, name);
       assert.deepEqual(picked(f), [name]);
@@ -208,13 +210,13 @@ test('add, timed hold with weight on it', async () => {
   } finally { c.close(); }
 });
 
-test('add, distance + time: metres as a number, the time as seconds whether typed 1:32 or 92', async () => {
+test('add, distance: metres as a number, the time as seconds whether typed 1:32 or 92', async () => {
   for (const [typed, seconds, reads] of [['1:32', 92, '400 m in 1:32'], ['92', 92, '400 m in 1:32'], ['1:02:05', 3725, '400 m in 1:02:05'], [' 0:45 ', 45, '400 m in 0:45']]) {
     const c = await boot(climber({ kinds: ALL }));
     try {
       const f = addForm(c);
-      nameOf(f).value = 'track repeats'; pick(f, 'distance + time');
-      field(f, 'metres').value = '400'; field(f, 'time').value = typed; field(f, 'sets').value = '4';
+      nameOf(f).value = 'track repeats'; pick(f, 'distance'); unitPick(f, 'm');
+      field(f, 'm').value = '400'; field(f, 'time').value = typed; field(f, 'sets').value = '4';
       submit(c, f);
       assert.equal(exBox(c, 'track repeats').querySelector('.nums').firstChild.textContent, reads, typed);
       await c.settle();
@@ -223,11 +225,11 @@ test('add, distance + time: metres as a number, the time as seconds whether type
   }
 });
 
-test('add, distance + time: the time is optional', async () => {
+test('add, distance: the time is optional', async () => {
   const c = await boot(climber({ kinds: ALL }));
   try {
     const f = addForm(c);
-    nameOf(f).value = 'mile'; pick(f, 'distance + time'); field(f, 'metres').value = '1609.344'; field(f, 'sets').value = '1';
+    nameOf(f).value = 'mile'; pick(f, 'distance'); field(f, 'mi').value = '1'; field(f, 'sets').value = '1';
     submit(c, f);
     assert.equal(exBox(c, 'mile').querySelector('.nums').firstChild.textContent, '1 mi');
     await c.settle();
@@ -235,14 +237,14 @@ test('add, distance + time: the time is optional', async () => {
   } finally { c.close(); }
 });
 
-test('add, distance + time: no distance, or a time that is not one, sends nothing and puts the cursor there', async () => {
+test('add, distance: no distance, or a time that is not one, sends nothing and puts the cursor there', async () => {
   const c = await boot(climber({ kinds: ALL }));
   try {
     const f = addForm(c);
-    nameOf(f).value = 'track repeats'; pick(f, 'distance + time');
+    nameOf(f).value = 'track repeats'; pick(f, 'distance'); unitPick(f, 'm');
     submit(c, f);
-    assert.equal(c.document.activeElement, field(f, 'metres'));
-    field(f, 'metres').value = '400'; field(f, 'time').value = 'fast';
+    assert.equal(c.document.activeElement, field(f, 'm'));
+    field(f, 'm').value = '400'; field(f, 'time').value = 'fast';
     submit(c, f);
     assert.equal(c.document.activeElement, field(f, 'time'));
     field(f, 'time').value = '1:75:99x';
@@ -335,5 +337,54 @@ test('opening swap on another exercise starts from weight × reps again', async 
     const f = swapForm(c, 'dead hang');
     assert.deepEqual(picked(f), ['weight × reps']);
     assert.deepEqual(c.errors, []);
+  } finally { c.close(); }
+});
+
+// ── a distance in miles, kilometres or metres (founder, 2026-12-28: "i cant add 1 mile it only lets me add intervals
+// and metres") ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('add, distance: miles on a pound card, kilometres on a kilogram card, metres when picked; sent as metres', async () => {
+  for (const [st, want] of [[climber({ kinds: ALL }), 'mi*'], [climber({ kinds: ALL, unit: 'kg' }), 'km*']]) {
+    const c = await boot(st);
+    try {
+      const f = addForm(c);
+      assert.equal(f.querySelector('.dunits'), null, 'no unit row until distance is picked');
+      pick(f, 'distance');
+      assert.deepEqual(units(f), ['mi', 'km', 'm'].map((u) => u + '*' === want ? want : u));
+      pick(f, 'just reps');
+      assert.equal(f.querySelector('.dunits'), null, 'and gone again with another kind');
+    } finally { c.close(); }
+  }
+  for (const [u, typed, metres, reads] of [['mi', '1', 1609.344, '1 mi'], ['mi', '1.3', 2092.1472, '1.3 mi'], ['mi', '3.1', 4988.9664, '3.1 mi'],
+                                           ['km', '5', 5000, '5 km'], ['m', '800', 800, '800 m']]) {
+    const c = await boot(climber({ kinds: ALL }));
+    try {
+      const f = addForm(c);
+      nameOf(f).value = 'run'; pick(f, 'distance'); unitPick(f, u);
+      assert.deepEqual(units(f).filter((x) => x.endsWith('*')), [u + '*']);
+      field(f, u).value = typed; field(f, 'time').value = ''; field(f, 'sets').value = '1';
+      submit(c, f);
+      assert.equal(exBox(c, 'run').querySelector('.nums').firstChild.textContent, reads, u + typed);
+      await c.settle();
+      assert.equal(last(c), 'POST /card/api/exercise {"name":"run","sets":"1","kind":"dist","distance_m":' + metres + '}', u + typed);
+    } finally { c.close(); }
+  }
+});
+
+test('add, distance: what was typed stays when the unit changes, and a distance past what the backend takes is refused', async () => {
+  const c = await boot(climber({ kinds: ALL }));
+  try {
+    const f = addForm(c);
+    nameOf(f).value = 'run'; pick(f, 'distance');
+    field(f, 'mi').value = '2'; unitPick(f, 'km');
+    assert.equal(field(f, 'km').value, '2');
+    field(f, 'km').value = '200';                 // 200 km: past 100 km
+    submit(c, f);
+    assert.equal(c.document.activeElement, field(f, 'km'));
+    unitPick(f, 'm'); field(f, 'm').value = '5';  // 5 m: under 10 m
+    submit(c, f);
+    assert.equal(c.document.activeElement, field(f, 'm'));
+    await c.settle();
+    assert.equal(c.posts().length, 0);
   } finally { c.close(); }
 });

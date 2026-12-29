@@ -181,6 +181,46 @@ test('a tap on the line opens it, and it stays open', async () => {
   } finally { await end(c); }
 });
 
+// Founder, 2026-12-28: "when an exercise is done and it closes, if i open it back up i cant close it again".
+test('an opened finished exercise folds back with the chevron beside its name, and opens again from its line', async () => {
+  const c = await boot(pulled(), { clock: true });
+  try {
+    c.press(line(c, 'weighted pull up'));
+    const rf = box(c, 'weighted pull up').querySelector('.name .refold');
+    assert.ok(rf, 'a fold button on the open finished exercise');
+    assert.equal(rf.tagName, 'BUTTON');
+    assert.equal(rf.getAttribute('aria-expanded'), 'true');
+    assert.equal(rf.getAttribute('aria-label'), 'fold weighted pull up');
+    c.press(rf);
+    assert.ok(line(c, 'weighted pull up'), 'folded again');
+    assert.equal(rowsIn(c, 'weighted pull up'), 0);
+    c.press(line(c, 'weighted pull up'));
+    assert.equal(rowsIn(c, 'weighted pull up'), 2, 'and it opens again');
+    assert.deepEqual(c.errors, []);
+  } finally { await end(c); }
+});
+
+test('an exercise with sets to do has no fold button; once finished, folded and opened again it has one', async () => {
+  const st = pulled(); st.exercises[0].sets[1] = kset(32, { w: 45, r: 5 }); st.done_count = 1;
+  const c = await boot(st, { clock: true });
+  try {
+    assert.equal(box(c, 'weighted pull up').querySelector('.refold'), null, 'a set still to do: nothing to fold');
+    assert.equal(box(c, 'dead hang').querySelector('.refold'), null);
+    tickRow(c, 32); await c.settle();
+    c.advance(FOLD + 300);
+    c.press(line(c, 'weighted pull up'));
+    c.press(box(c, 'weighted pull up').querySelector('.refold'));
+    assert.ok(line(c, 'weighted pull up'), 'folded by hand');
+  } finally { await end(c); }
+});
+
+test('a card without the build, and a finished card, have no fold button', async () => {
+  for (const st of [(() => { const x = pulled(); delete x.kinds; return x; })(), (() => { const x = pulled(); x.session.status = 'done'; return x; })()]) {
+    const c = await boot(st);
+    try { assert.equal(c.document.querySelector('.refold'), null); } finally { await end(c); }
+  }
+});
+
 test('ticking an exercise\'s last set folds it, but only once the card has been left alone for a moment', async () => {
   const st = pulled(); st.exercises[0].sets[1] = kset(32, { w: 45, r: 5 }); st.done_count = 1;
   const c = await boot(st, { clock: true });

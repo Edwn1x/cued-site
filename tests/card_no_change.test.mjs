@@ -49,7 +49,9 @@ for (const name of Object.keys(SCENES)) {
 // element of a lifter's card has (so it cannot reach one).
 // Classes a rule may be added for without re-making the snapshot, because no element of a lifter's card has them.
 // Empty since the snapshot was re-made on 2026-12-28: name a class here when the card learns a new piece.
-const NEW_CLASSES = ['wux', 'warm', 'wtag', 'wu'];   // warm-ups (2026-12-28): drawn only when the state says `warmups: true`
+const NEW_CLASSES = ['wux', 'warm', 'wtag', 'wu',   // warm-ups (2026-12-28): drawn only when the state says `warmups: true`
+  'dunits',                                     // a distance's unit (2026-12-28): only in a form, once 'distance' is picked
+  'refold'];                                    // folding an open finished exercise back (2026-12-28): only where exercises fold (`kinds`)
 const classesIn = (selector) => (selector.match(/\.[a-zA-Z_][\w-]*/g) || []).map((c) => c.slice(1));
 
 test('every style rule the card had is still there, unchanged and in order', () => {
