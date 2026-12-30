@@ -259,7 +259,9 @@ button{font:inherit}
   // Same API rule as profile.html: the backend on Railway, localhost when previewing locally.
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8099' : 'https://web-production-90171c.up.railway.app';
   const TOKEN = new URLSearchParams(location.search).get('t') || '';
-  const H = { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' };
+  // The phone's light or dark, so the card pictures the coach sends can match it (backend card_theme.py).
+  const SCHEME = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  const H = { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', 'X-Color-Scheme': SCHEME };
   const $ = (id) => document.getElementById(id);
   const app = $('app');
   let state = null, editing = null, adding = false, inflight = 0, tmpId = -1;
